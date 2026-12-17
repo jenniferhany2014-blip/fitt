@@ -17,7 +17,7 @@
 -%}
 
 <div
-  class="hero full-width tone-{{ section.settings.tone }} hero--{{ section.settings.height }} hero--{{ section.settings.content_position }} hero--entrance-{{ section.settings.entrance }}{% if section.settings.show_marquee %} hero--has-marquee{% endif %}{% if section.settings.show_cookie and section.settings.show_second_cookie %} hero--cookie-pair{% endif %}{% if section.settings.show_cookie %} hero--align-cookies hero--cookie-at-{{ section.settings.cookie_position }}{% endif %}"
+  class="hero full-width tone-{{ section.settings.tone }} hero--{{ section.settings.height }} hero--{{ section.settings.content_position }} hero--entrance-{{ section.settings.entrance }} hero--has-cravings{% if section.settings.show_marquee %} hero--has-marquee{% endif %}{% if section.settings.show_cookie and section.settings.show_second_cookie %} hero--cookie-pair{% endif %}{% if section.settings.show_cookie %} hero--align-cookies hero--cookie-at-{{ section.settings.cookie_position }}{% endif %}"
   style="--hero-overlay: {{ section.settings.overlay_opacity | divided_by: 100.0 }}; --cookie-n: {{ cookie_size }};"
   data-hero
   {% if section.settings.animate_emphasis %}
@@ -229,8 +229,8 @@
     --cookie-size: min(calc(var(--cookie-n, 44) * 1vw), 30svh);
     --cookie-end: var(--page-margin);
     position: absolute;
-    z-index: 0;
-    inset-block-start: calc(var(--header-height) + var(--space-md));
+    z-index: 1;
+    inset-block-start: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-sm));
     inset-inline-end: var(--cookie-end);
     inline-size: var(--cookie-size);
     aspect-ratio: 1;
@@ -254,7 +254,7 @@
     }
 
     .hero__cookie--top-right {
-      inset-block-start: calc(var(--header-height) + var(--space-xl));
+      inset-block-start: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-xl));
     }
 
     .hero__cookie--bottom-right {
@@ -277,6 +277,28 @@
     .hero--cookie-pair .hero__cookie {
       --cookie-size: min(calc(var(--cookie-n, 44) * 0.88vmin), 22rem);
     }
+
+    .hero--has-cravings.hero--cookie-pair .hero__cookie {
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.40vw), 26vh, 15.5rem);
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.40vw), 26svh, 15.5rem);
+    }
+
+    .hero--has-cravings .hero__cookie--right {
+      inset-block-start: auto;
+      inset-block-end: var(--space-xl);
+    }
+  }
+
+  @media (min-width: 750px) and (max-width: 1099px) and (orientation: landscape) {
+    .hero--has-cravings.hero--cookie-pair .hero__cookie {
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.40vw), 25vh, 13rem);
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.40vw), 25svh, 13rem);
+    }
+
+    .hero--has-cravings .hero__cookie--right {
+      inset-block-start: auto;
+      inset-block-end: var(--space-lg);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -286,7 +308,8 @@
     }
   }
 
-  .hero__cookie.is-animated {
+  .hero__cookie.is-animated,
+  .hero__cravings.is-animated {
     will-change: transform;
   }
 
@@ -302,8 +325,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: clamp(1rem, 2.5vh, 2rem);
-    padding: calc(var(--header-height) + 1rem) var(--page-margin) 2rem;
+    gap: clamp(0.75rem, 2vh, 1.5rem);
+    padding: calc(var(--header-height) + var(--fc-marquee-h) + 0.75rem) var(--page-margin) 1.5rem;
     text-align: center;
     pointer-events: none;
   }
@@ -324,7 +347,6 @@
   .hero__cravings-head {
     position: relative;
     display: inline-block;
-    margin-top: clamp(1.5rem, 4vh, 3.5rem);
   }
 
   .hero__piping-bag {
@@ -340,10 +362,11 @@
   .hero__opened-box {
     display: block;
     width: min(70vw, 52rem);
-    max-height: 65vh;
+    max-height: 60vh;
     object-fit: contain;
     object-position: center;
     margin-inline: auto;
+    mix-blend-mode: multiply;
     animation: hero-rise 1.1s var(--ease-out-expo) 0.15s both;
   }
 
@@ -356,7 +379,7 @@
 
     .hero__opened-box {
       width: min(75vw, 48rem);
-      max-height: 58vh;
+      max-height: 54vh;
     }
   }
 
@@ -364,8 +387,8 @@
 
   @media (max-width: 749px) {
     .hero__cravings {
-      gap: 1rem;
-      padding: calc(var(--header-height) + 1rem) 1rem 1rem;
+      gap: 0.75rem;
+      padding: calc(var(--header-height) + var(--fc-marquee-h) + 0.75rem) 1rem 1.25rem;
     }
 
     .hero__cravings-title {
@@ -379,7 +402,7 @@
 
     .hero__opened-box {
       width: min(92vw, 34rem);
-      max-height: 50vh;
+      max-height: 36vh;
     }
   }
 
@@ -455,12 +478,12 @@
 
   .hero__inner {
     position: relative;
-    z-index: 1;
+    z-index: 3;
     display: grid;
     grid-template-columns: var(--content-grid);
     align-items: end;
-    padding-block: calc(var(--header-height) + var(--space-xl)) max(calc(var(--space-2xl) + 7vh), env(safe-area-inset-bottom));
-    padding-block: calc(var(--header-height) + var(--space-xl)) max(calc(var(--space-2xl) + 7svh), env(safe-area-inset-bottom));
+    padding-block: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-xl)) max(calc(var(--space-2xl) + 7vh), env(safe-area-inset-bottom));
+    padding-block: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-xl)) max(calc(var(--space-2xl) + 7svh), env(safe-area-inset-bottom));
   }
 
   .hero--align-cookies .hero__inner {
@@ -474,62 +497,90 @@
   }
 
   @media (max-width: 1099px) and (orientation: portrait) {
+    .hero .hero__cookie,
+    .hero--cookie-pair .hero__cookie {
+      --cookie-size: min(18vw, 17vh, 10rem);
+      --cookie-size: min(18vw, 17svh, 10rem);
+      --cookie-gap: 0.75rem;
+    }
+
+    .hero--align-cookies .hero__cookie--1 {
+      inset-inline-end: calc(50% - var(--cookie-size) / 2);
+    }
+
+    .hero--align-cookies.hero--cookie-pair .hero__cookie--1 {
+      inset-inline-end: calc(50% - var(--cookie-size) - var(--cookie-gap) / 2);
+    }
+
+    .hero--align-cookies.hero--cookie-pair .hero__cookie--2 {
+      inset-inline-end: calc(50% + var(--cookie-gap) / 2);
+    }
+
     .hero--align-cookies .hero__inner {
-      align-items: stretch;
-      padding-block: calc(var(--header-height) + var(--space-md) + var(--hc) + var(--space-xl))
-        max(var(--space-2xl), env(safe-area-inset-bottom));
+      align-items: end;
+      padding-block: 0 max(var(--space-xl), env(safe-area-inset-bottom));
     }
 
     .hero--align-cookies .hero__content {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      justify-self: center;
+      text-align: center;
+      gap: 0.75rem;
     }
 
-    .hero.hero--align-cookies .hero__content > * {
-      flex: 0 0 auto;
+    .hero.hero--align-cookies .hero__content > :not(.button, :has(> .button)) {
+      flex: 1 0 100%;
+    }
+
+    .hero.hero--align-cookies .hero__content .text {
+      margin-inline: auto;
+      text-align: center;
     }
 
     .hero.hero--align-cookies .hero__content > :is(.button, :has(> .button)) {
-      flex: 0 0 auto;
-      align-self: center;
-      margin-block: auto;
+      flex: 0 1 auto;
+      margin-block: 0;
     }
 
     .hero--align-cookies .hero__content .button {
-      min-inline-size: min(100%, 17rem);
-      min-block-size: 3.5rem;
+      min-inline-size: 0;
+      min-block-size: 3rem;
       justify-content: center;
-      font-size: var(--text-lg);
+      font-size: var(--text-md);
     }
   }
 
-  @media (max-width: 1099px) and (orientation: landscape) {
+  @media (min-width: 750px) and (max-width: 1099px) and (orientation: landscape) {
     .hero--align-cookies .hero__inner {
-      align-items: start;
-      padding-block: calc(var(--header-height) + var(--space-md)) max(var(--space-xl), env(safe-area-inset-bottom));
+      align-items: center;
+      padding-block: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-md)) max(var(--space-lg), env(safe-area-inset-bottom));
     }
 
     .hero--align-cookies .hero__content {
-      min-block-size: var(--hc);
-      align-content: center;
+      max-inline-size: min(30rem, 44vw);
     }
   }
 
   @media (min-width: 1100px) {
     .hero--align-cookies.hero--cookie-at-right .hero__inner {
       align-items: center;
-      padding-block: var(--header-height) 0;
+      padding-block: calc(var(--header-height) + var(--fc-marquee-h)) var(--space-xl);
+    }
+
+    .hero--has-cravings .hero__content {
+      max-inline-size: min(36rem, 44vw);
     }
 
     .hero--align-cookies.hero--cookie-at-top-right .hero__inner {
       align-items: start;
-      padding-block: calc(var(--header-height) + var(--space-xl)) var(--space-2xl);
+      padding-block: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-xl)) var(--space-2xl);
     }
 
     .hero--align-cookies.hero--cookie-at-bottom-right .hero__inner {
       align-items: end;
-      padding-block: calc(var(--header-height) + var(--space-xl)) var(--space-2xl);
+      padding-block: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-xl)) var(--space-2xl);
     }
   }
 
@@ -543,11 +594,11 @@
     max-inline-size: 40rem;
   }
 
-  .hero__content > :not(.button) {
+  .hero__content > :not(.button, :has(> .button)) {
     flex: 1 0 100%;
   }
 
-  .hero__content > .button {
+  .hero__content > :is(.button, :has(> .button)) {
     flex: 1 1 auto;
   }
 
@@ -565,7 +616,7 @@
   }
 
   @media (min-width: 750px) {
-    .hero__content > .button {
+    .hero__content > :is(.button, :has(> .button)) {
       flex: 0 0 auto;
     }
 
@@ -682,45 +733,56 @@
       scale: 1.08;
     }
   }
-      /* Mobile: cookies park small at the top, text sits at the bottom,
-     and hero.js slides the heading + box into the gap between them */
+  /* Mobile: cookies park centered at the top, text + buttons sit at the bottom,
+     and hero.js positions the heading + box cleanly in the gap between them */
 
   @media (max-width: 749px) {
-    .hero__opened-box {
-      mix-blend-mode: multiply;
-      max-height: 36vh;
-    }
-
-    .hero--has-marquee .hero__cravings,
-    .hero__cravings {
-      padding-bottom: 5rem;
-    }
-
-    /* Smaller cookies, parked below the announcement bar and header */
+    /* Smaller cookies, parked centered below the announcement bar and header */
     .hero .hero__cookie,
     .hero--cookie-pair .hero__cookie {
-      --cookie-size: 24vw;
-      --cookie-gap: 0.5rem;
+      --cookie-size: min(23vw, 15vh);
+      --cookie-size: min(23vw, 15svh);
+      --cookie-gap: 0.6rem;
     }
 
-    .hero--has-marquee .hero__cookie {
-      inset-block-start: calc(var(--header-height) + var(--space-md) + var(--fc-marquee-h));
+    .hero--align-cookies .hero__cookie--1 {
+      inset-inline-end: calc(50% - var(--cookie-size) / 2);
     }
 
-    /* Tighter text block so it takes less height */
+    .hero--align-cookies.hero--cookie-pair .hero__cookie--1 {
+      inset-inline-end: calc(50% - var(--cookie-size) - var(--cookie-gap) / 2);
+    }
+
+    .hero--align-cookies.hero--cookie-pair .hero__cookie--2 {
+      inset-inline-end: calc(50% + var(--cookie-gap) / 2);
+    }
+
+    /* Tighter text + side-by-side buttons so the opened box has generous room */
     .hero.hero--align-cookies .hero__inner {
       z-index: 3;
       align-items: end;
-      padding-block: 0 1.5rem;
+      padding-block: 0 max(1.25rem, env(safe-area-inset-bottom));
     }
 
     .hero.hero--align-cookies .hero__content {
+      flex-direction: row;
+      flex-wrap: wrap;
       justify-content: center;
-      gap: 0.6rem;
+      text-align: center;
+      gap: 0.5rem 0.65rem;
+    }
+
+    .hero.hero--align-cookies .hero__content > :not(.button, :has(> .button)) {
+      flex: 1 0 100%;
+    }
+
+    .hero.hero--align-cookies .hero__content .text {
+      margin-inline: auto;
+      text-align: center;
     }
 
     .hero__content .heading--display {
-      font-size: clamp(1.6rem, 7vw, 2.1rem);
+      font-size: clamp(1.55rem, 6.8vw, 2.05rem);
     }
 
     .hero__content .text {
@@ -728,8 +790,16 @@
     }
 
     .hero.hero--align-cookies .hero__content > :is(.button, :has(> .button)) {
+      flex: 0 1 auto;
       align-self: center;
       margin-block: 0;
+    }
+
+    .hero.hero--align-cookies .hero__content .button {
+      min-inline-size: 0;
+      min-block-size: 2.75rem;
+      padding: 0.6em 1.25em;
+      font-size: var(--text-sm);
     }
   }
   

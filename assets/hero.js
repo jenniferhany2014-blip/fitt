@@ -158,16 +158,18 @@
     const kinetic = hero.hasAttribute('data-kinetic-text');
     const media = gsap.matchMedia();
 
-    // Rebuilt when crossing the layout breakpoint, so word positions stay accurate.
+    // Rebuilt when crossing the layout breakpoint, so word and box positions stay accurate.
     media.add(
       {
         motionOk: '(prefers-reduced-motion: no-preference)',
         wide: '(min-width: 1100px)',
-        phone: '(max-width: 749px)',
+        landscapeMid: '(min-width: 750px) and (max-width: 1099px) and (orientation: landscape)',
       },
       (context) => {
         if (!context.conditions?.motionOk) return undefined;
 
+        const isDesktopLayout = Boolean(context.conditions.wide || context.conditions.landscapeMid);
+        const abort = new AbortController();
         const textEls = kinetic
           ? /** @type {HTMLElement[]} */ ([...hero.querySelectorAll('.hero__content .heading, .hero__content .text')])
           : [];
@@ -189,7 +191,7 @@
         });
 
         // Each cookie starts centred on its corner (a quarter visible): the left one
-        // spins -360° → 0°, the right one +360° → 0°, so they roll toward each other.
+        // spins -360° → 0°, the right one +360° → 0°, so they roll smoothly into place.
         for (const item of cookies) {
           const fromRight = item.dataset.fromCorner === 'right';
           timeline.fromTo(
@@ -202,44 +204,50 @@
               y: () => hero.offsetHeight - (item.offsetTop + item.offsetHeight / 2),
               rotation: fromRight ? 360 : -360,
             },
-            { x: 0, y: 0, rotation: 0, duration: 1 },
+            { x: 0, y: 0, rotation: 0, duration: 1, ease: 'power1.out' },
             0
           );
         }
 
-        // Phones: move (and shrink if needed) the heading + box into the gap between
-        // the parked cookies and the text block, so nothing overlaps.
-        if (context.conditions.phone) fitCravings(hero, cookies, timeline);
-
-        // Brand stage lifts away during the first part of the roll.
-        const stage = hero.querySelector('[data-hero-stage]');
-        if (stage) {
-          timeline.to(
-            stage,
-            { autoAlpha: 0, yPercent: -18, scale: 0.92, filter: 'blur(6px)', duration: 0.3, ease: 'power1.in' },
-            0
-          );
-          hero.classList.add('is-stage-ready');
+        // Keep the cravings heading + opened box visible after scrolling by gliding and
+        // scaling it into the open space without overlapping cookies, text, or buttons.
+        const cravings = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__cravings'));
+        if (cravings) {
+          positionCravings(hero, cravings, cookies, timeline, isDesktopLayout);
+          cravings.classList.add('is-animated');
         }
 
-        // With a brand stage, the text reveal starts once the stage has mostly gone.
-        if (textEls.length) addKineticText(hero, cookie, timeline, textEls, stage ? 0.28 : 0.06);
+        // Reveal the kinetic text once the showcase has started gliding out of center.
+        if (textEls.length) addKineticText(hero, cookie, timeline, textEls, cravings ? 0.24 : 0.06);
 
-        // Buttons (e.g. "Build your box") aren't animated: hidden while the brand stage
-        // shows, they switch on instantly once it has lifted away (as the heading starts),
-        // and off again when scrolling back up. A scrubbed pop-in felt late on phones.
-        // (Descendant selector: Shopify may wrap each block in a div.shopify-block.)
+        // Reveal buttons smoothly once the center stage has cleared the text area.
         const buttons = kinetic ? /** @type {HTMLElement[]} */ ([...hero.querySelectorAll('.hero__content .button')]) : [];
         if (buttons.length) {
-          gsap.set(buttons, { autoAlpha: 0 });
-          timeline.set(buttons, { autoAlpha: 1 }, stage ? 0.3 : 0.05);
+          gsap.set(buttons, { autoAlpha: 0, y: 14 });
+          timeline.to(
+            buttons,
+            { autoAlpha: 1, y: 0, duration: 0.22, ease: 'power2.out', stagger: 0.06 },
+            cravings ? 0.34 : 0.05
+          );
           hero.classList.add('is-kinetic-ready');
+        }
+
+        // Refresh measurements if hero images finish decoding after initial mount.
+        for (const img of hero.querySelectorAll('.hero__opened-box, .hero__cookie-image')) {
+          if (img instanceof HTMLImageElement && !img.complete) {
+            img.addEventListener('load', () => ScrollTrigger.refresh(), { once: true, signal: abort.signal });
+          }
         }
 
         for (const item of cookies) item.classList.add('is-animated');
         return () => {
+          abort.abort();
+          cravings?.classList.remove('is-animated');
           for (const item of cookies) item.classList.remove('is-animated');
           hero.classList.remove('is-kinetic-ready', 'is-stage-ready');
+          gsap.set([cravings, ...cookies, ...buttons].filter(Boolean), {
+            clearProps: 'transform,opacity,visibility',
+          });
           for (const [el, html] of originals) el.innerHTML = html;
         };
       }
@@ -249,38 +257,97 @@
   }
 
   /**
-   * Slides the cravings heading + opened box between the cookies (top) and the text
-   * block (bottom). Uses offset* values, which ignore transforms, and function values,
-   * so it is recalculated on every ScrollTrigger refresh.
+   * Moves and scales the cravings heading + opened box from center into a non-overlapping
+   * region (upper-right above the cookies on desktop/landscape; centered between top
+   * cookies and bottom text/buttons on mobile/portrait). Uses offset* measurements so it
+   * recalculates cleanly on every ScrollTrigger refresh.
    * @param {HTMLElement} hero
+   * @param {HTMLElement} cravings
    * @param {HTMLElement[]} cookies
    * @param {any} timeline
+   * @param {boolean} isDesktopLayout
    */
-  function fitCravings(hero, cookies, timeline) {
-    const cravings = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__cravings'));
-    const head = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__cravings-head'));
-    const box = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__opened-box'));
+  function positionCravings(hero, cravings, cookies, timeline, isDesktopLayout) {
+    const head = /** @type {HTMLElement | null} */ (cravings.querySelector('.hero__cravings-head'));
+    const bag = /** @type {HTMLElement | null} */ (cravings.querySelector('.hero__piping-bag'));
+    const box = /** @type {HTMLElement | null} */ (cravings.querySelector('.hero__opened-box'));
     const inner = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__inner'));
     const content = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__content'));
-    if (!cravings || !head || !inner || !content) return;
+    if (!head || !inner || !content) return;
 
-    const space = 12; // px of breathing room above and below
+    const space = 12; // px of breathing room around the target region
     const measure = () => {
-      const top = Math.max(...cookies.map((c) => c.offsetTop + c.offsetHeight)) + space;
-      const bottom = inner.offsetTop + content.offsetTop - space;
-      const last = box || head;
+      const headerEl = /** @type {HTMLElement | null} */ (document.querySelector('.header'));
+      const marqueeEl = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__marquee'));
+      const safeTop = (marqueeEl?.offsetHeight || 0) + (headerEl?.offsetHeight || 0) + space;
+
       const groupTop = head.offsetTop;
-      const groupHeight = last.offsetTop + last.offsetHeight - groupTop;
-      const scale = Math.max(0, Math.min(1, (bottom - top) / groupHeight));
-      const y = top + (bottom - top - groupHeight * scale) / 2 - groupTop * scale;
-      return { y, scale };
+      const last = box || head;
+      const groupBottom = last.offsetTop + last.offsetHeight;
+      const groupHeight = Math.max(1, groupBottom - groupTop);
+
+      let groupLeft = head.offsetLeft;
+      let groupRight = head.offsetLeft + head.offsetWidth;
+      if (bag) {
+        groupLeft = Math.min(groupLeft, head.offsetLeft + bag.offsetLeft);
+        groupRight = Math.max(groupRight, head.offsetLeft + bag.offsetLeft + bag.offsetWidth);
+      }
+      if (box) {
+        groupLeft = Math.min(groupLeft, box.offsetLeft);
+        groupRight = Math.max(groupRight, box.offsetLeft + box.offsetWidth);
+      }
+      const groupWidth = Math.max(1, groupRight - groupLeft);
+      const groupCenterX = groupLeft + groupWidth / 2;
+      const groupCenterY = groupTop + groupHeight / 2;
+
+      let targetLeft;
+      let targetRight;
+      let targetTop;
+      let targetBottom;
+
+      if (isDesktopLayout) {
+        const contentLeft = inner.offsetLeft + content.offsetLeft;
+        const contentRight = contentLeft + content.offsetWidth;
+        const cookiesTop = cookies.length
+          ? Math.min(...cookies.map((c) => c.offsetTop))
+          : hero.offsetHeight - space;
+
+        targetLeft = contentRight + space * 2;
+        targetRight = hero.offsetWidth - Math.max(16, contentLeft);
+        targetTop = safeTop;
+        targetBottom = Math.max(targetTop + 120, cookiesTop - space);
+      } else {
+        const cookiesBottom = cookies.length
+          ? Math.max(...cookies.map((c) => c.offsetTop + c.offsetHeight))
+          : safeTop;
+
+        targetLeft = 16;
+        targetRight = hero.offsetWidth - 16;
+        targetTop = Math.max(safeTop, cookiesBottom + space);
+        targetBottom = Math.max(targetTop + 80, inner.offsetTop + content.offsetTop - space);
+      }
+
+      const targetW = Math.max(120, targetRight - targetLeft);
+      const targetH = Math.max(80, targetBottom - targetTop);
+      const targetCenterX = targetLeft + targetW / 2;
+      const targetCenterY = targetTop + targetH / 2;
+
+      const scale = Math.max(0.32, Math.min(1, targetW / groupWidth, targetH / groupHeight));
+      const x = targetCenterX - groupCenterX * scale;
+      const y = targetCenterY - groupCenterY * scale;
+      return { x, y, scale };
     };
 
-    // Quick, so the box is out of the way as the text appears.
     timeline.fromTo(
       cravings,
-      { y: 0, scale: 1, transformOrigin: '50% 0%' },
-      { y: () => measure().y, scale: () => measure().scale, duration: 0.25, ease: 'power1.out' },
+      { x: 0, y: 0, scale: 1, transformOrigin: '0px 0px' },
+      {
+        x: () => measure().x,
+        y: () => measure().y,
+        scale: () => measure().scale,
+        duration: 0.75,
+        ease: 'power2.out',
+      },
       0
     );
   }
