@@ -1,0 +1,834 @@
+{% comment %}
+  Section contract.
+  Site header: brand logo (image or the store name in the title font), the main
+  navigation from a Shopify menu (Content → Menus), account and cart icons.
+  Desktop (≥ 990px) shows inline links with optional dropdowns for nested menu items;
+  smaller screens get a full-screen menu drawer. Both are built on <details>, so the
+  menus open and close without JavaScript; assets/header.js adds scroll lock, focus
+  handling, Escape, the scrolled shadow and the GSAP link entrance.
+  @example
+  <!-- Header group (sections/header-group.json). Theme editor → Header -->
+{% endcomment %}
+
+{%- liquid
+  assign menu = section.settings.menu
+  assign logo = section.settings.logo
+  assign logo_sizes = '(min-width: 750px) ' | append: section.settings.logo_width | append: 'px, 45vw'
+  assign has_menu = false
+  if menu.links.size > 0
+    assign has_menu = true
+  endif
+
+  # Transparent over the hero on the home page only.
+  assign overlay = false
+  if section.settings.overlay and request.page_type == 'index'
+    assign overlay = true
+  endif
+-%}
+
+<header
+  class="header full-width tone-{{ section.settings.tone }}{% if section.settings.sticky %} header--sticky{% endif %}{% if overlay %} header--overlay{% endif %}{% if section.settings.compact_on_scroll and has_menu %} header--compactable{% endif %}"
+  style="--logo-width: {{ section.settings.logo_width }}px;"
+  data-header
+>
+  <div class="header__inner">
+    <a
+      class="header__logo"
+      href="{{ routes.root_url }}"
+      {% if request.page_type == 'index' %}
+        aria-current="page"
+      {% endif %}
+    >
+      {%- if logo -%}
+        {{
+          logo
+          | image_url: width: 600
+          | image_tag:
+            class: 'header__logo-image',
+            widths: '120, 180, 240, 360, 480, 600',
+            sizes: logo_sizes,
+            loading: 'eager',
+            alt: shop.name
+        }}
+      {%- else -%}
+        <span class="header__logo-text">{{ shop.name | escape }}</span>
+      {%- endif -%}
+    </a>
+
+    {%- if has_menu -%}
+      <nav class="header__nav" aria-label="{{ 'header.main_navigation' | t }}">
+        <ul class="header__nav-list" role="list">
+          {%- for link in menu.links -%}
+            <li class="header__nav-item" style="--i: {{ forloop.index0 }};">
+              {%- if link.links.size > 0 -%}
+                <details class="header__dropdown" data-header-dropdown>
+                  <summary class="header__nav-link{% if link.child_active or link.active %} is-active{% endif %}">
+                    {{- link.title | escape -}}
+                    <svg class="header__chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                      <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </summary>
+                  <ul class="header__dropdown-list" role="list">
+                    {%- for child in link.links -%}
+                      <li>
+                        <a
+                          class="header__dropdown-link"
+                          href="{{ child.url }}"
+                          {% if child.current %}
+                            aria-current="page"
+                          {% endif %}
+                        >
+                          {{- child.title | escape -}}
+                        </a>
+                      </li>
+                    {%- endfor -%}
+                  </ul>
+                </details>
+              {%- else -%}
+                <a
+                  class="header__nav-link"
+                  href="{{ link.url }}"
+                  {% if link.current %}
+                    aria-current="page"
+                  {% endif %}
+                >
+                  {{- link.title | escape -}}
+                </a>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      </nav>
+    {%- endif -%}
+
+    <div class="header__actions">
+      {%- if shop.customer_accounts_enabled -%}
+        <shopify-account class="header__icon" menu="{{ section.settings.customer_account_menu }}">
+          {{ 'icon-account.svg' | inline_asset_content }}
+        </shopify-account>
+      {%- endif -%}
+
+      {%- comment -%}
+        Opens the cart drawer (assets/cart.js); without JavaScript it goes to /cart.
+        The badge is always rendered (hidden at 0) so cart.js can update it live.
+      {%- endcomment -%}
+      <a class="header__icon header__cart" href="{{ routes.cart_url }}" data-cart-trigger data-no-prefetch>
+        <span class="header__svg" aria-hidden="true">{{ 'icon-cart.svg' | inline_asset_content }}</span>
+        <span class="visually-hidden" data-cart-label>{{ 'header.cart_count' | t: count: cart.item_count }}</span>
+        <span
+          class="header__cart-count"
+          aria-hidden="true"
+          data-cart-bubble
+          {% if cart.item_count == 0 %}
+            hidden
+          {% endif %}
+        >
+          {%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}99+{%- endif -%}
+        </span>
+      </a>
+
+      {%- if has_menu -%}
+        <details class="header__drawer" data-header-drawer scroll-lock>
+          <summary class="header__icon header__menu-toggle" aria-label="{{ 'header.menu' | t }}">
+            <svg class="header__menu-icon header__menu-icon--open" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+              <path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+            <svg class="header__menu-icon header__menu-icon--close" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+              <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+          </summary>
+
+          <div class="header__drawer-panel" data-header-drawer-panel>
+            <nav class="header__drawer-sheet" aria-label="{{ 'header.main_navigation' | t }}" data-lenis-prevent>
+              <ul class="header__drawer-list" role="list">
+                {%- for link in menu.links -%}
+                  <li class="header__drawer-item">
+                    <a
+                      class="header__drawer-link"
+                      href="{{ link.url }}"
+                      data-drawer-link
+                      {% if link.current %}
+                        aria-current="page"
+                      {% endif %}
+                    >
+                      {{- link.title | escape -}}
+                    </a>
+                    {%- if link.links.size > 0 -%}
+                      <ul class="header__drawer-sublist" role="list">
+                        {%- for child in link.links -%}
+                          <li>
+                            <a
+                              class="header__drawer-sublink"
+                              href="{{ child.url }}"
+                              data-drawer-link
+                              {% if child.current %}
+                                aria-current="page"
+                              {% endif %}
+                            >
+                              {{- child.title | escape -}}
+                            </a>
+                          </li>
+                        {%- endfor -%}
+                      </ul>
+                    {%- endif -%}
+                  </li>
+                {%- endfor -%}
+              </ul>
+
+              <div class="header__drawer-extras">
+                {%- if shop.customer_accounts_enabled -%}
+                  <a class="header__drawer-extra" href="{{ routes.account_url }}" data-drawer-link>
+                    <span class="header__drawer-extra-icon" aria-hidden="true">
+                      {{- 'icon-account.svg' | inline_asset_content -}}
+                    </span>
+                    {{ 'header.profile' | t }}
+                  </a>
+                {%- endif -%}
+                <a class="header__drawer-extra" href="{{ routes.cart_url }}" data-drawer-link data-cart-trigger data-no-prefetch>
+                  <span class="header__drawer-extra-icon" aria-hidden="true">
+                    {{- 'icon-cart.svg' | inline_asset_content -}}
+                  </span>
+                  <span aria-hidden="true">{{ 'header.cart' | t }}</span>
+                  <span class="visually-hidden" data-cart-label>{{ 'header.cart_count' | t: count: cart.item_count }}</span>
+                  <span
+                    class="header__drawer-extra-count"
+                    aria-hidden="true"
+                    data-cart-bubble
+                    {% if cart.item_count == 0 %}
+                      hidden
+                    {% endif %}
+                  >
+                    {%- if cart.item_count < 100 -%}{{ cart.item_count }}{%- else -%}99+{%- endif -%}
+                  </span>
+                </a>
+              </div>
+            </nav>
+          </div>
+        </details>
+      {%- endif -%}
+    </div>
+  </div>
+</header>
+
+<script src="{{ 'header.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  /* Sticky lives on the section wrapper so it sticks for the whole page. */
+  .shopify-section:has(> .header--sticky) {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 800;
+  }
+
+  .header {
+    --icon-stroke-width: 1.5px;
+
+    position: relative;
+  }
+
+  /*
+   * Home page: the header overlaps the hero (negative margin on the sticky wrapper)
+   * and stays transparent until the page scrolls.
+   */
+  .shopify-section:has(> .header--overlay) {
+    margin-block-end: calc(var(--header-height) * -1);
+  }
+
+  .header--overlay {
+    transition: background-color var(--duration-base) ease;
+  }
+
+  .header--overlay:not(.is-scrolled) {
+    background-color: transparent;
+  }
+
+  .header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    block-size: var(--header-height);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  /* Logo */
+  /* Stays above the open mobile drawer (with the menu toggle) as a way home. */
+  .header__logo {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .header__logo-text {
+    color: var(--c-logo);
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 1.85rem);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .header__logo-image {
+    inline-size: min(var(--logo-width), 45vw);
+    block-size: auto;
+    max-block-size: calc(var(--header-height) - 1rem);
+    object-fit: contain;
+  }
+
+  /* Desktop navigation */
+  .header__nav {
+    display: none;
+  }
+
+  .header__nav-list,
+  .header__dropdown-list,
+  .header__drawer-list,
+  .header__drawer-sublist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .header__nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding-block: var(--space-xs);
+    color: inherit;
+    font-size: var(--text-md);
+    text-decoration: none;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .header__nav-link::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Old rose underline: decorative only, the link text stays the text color. */
+  .header__nav-link::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0.15rem;
+    block-size: 3px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent);
+    scale: 0 1;
+    transform-origin: left center;
+    transition: scale var(--duration-base) var(--ease-out-expo);
+  }
+
+  .header__nav-link[aria-current='page']::after,
+  .header__nav-link.is-active::after,
+  .header__dropdown[open] > .header__nav-link::after {
+    scale: 1 1;
+  }
+
+  @media (hover: hover) {
+    .header__nav-link:hover::after {
+      scale: 1 1;
+    }
+  }
+
+  .header__chevron {
+    inline-size: 0.75em;
+    block-size: auto;
+    transition: rotate var(--duration-fast) ease;
+  }
+
+  .header__dropdown[open] .header__chevron {
+    rotate: 180deg;
+  }
+
+  .header__dropdown {
+    position: relative;
+  }
+
+  .header__dropdown-list {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-xs));
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    z-index: 1;
+    display: grid;
+    min-inline-size: 13rem;
+    padding: var(--space-xs);
+    border-radius: var(--radius-md);
+    background-color: var(--color-background);
+    box-shadow: 0 18px 40px -20px color-mix(in srgb, var(--color-foreground) 55%, transparent);
+    animation: header-pop var(--duration-base) var(--ease-out-expo);
+  }
+
+  .header__dropdown-link {
+    display: block;
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-sm);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .header__dropdown-link:hover,
+  .header__dropdown-link[aria-current='page'] {
+    background-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
+
+  /* Actions */
+  .header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    margin-inline-start: auto;
+  }
+
+  .header__icon {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: var(--radius-pill);
+    color: inherit;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--duration-fast) ease;
+  }
+
+  .header__icon::-webkit-details-marker {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .header__icon:hover {
+      background-color: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    }
+  }
+
+  .header__icon svg,
+  .header__svg {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  .header__cart-count {
+    position: absolute;
+    inset-block-start: 0.2rem;
+    inset-inline-end: 0.1rem;
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.15rem;
+    block-size: 1.15rem;
+    padding-inline: 0.25rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--button-background);
+    color: var(--button-label);
+    font-size: 0.7rem;
+    line-height: 1;
+  }
+
+  /* Mobile drawer */
+  .header__menu-toggle {
+    position: relative;
+    z-index: 2;
+  }
+
+  .header__menu-icon--close,
+  .header__drawer[open] .header__menu-icon--open {
+    display: none;
+  }
+
+  .header__drawer[open] .header__menu-icon--close {
+    display: block;
+  }
+
+  /*
+   * The open menu: a tinted backdrop (click it to close) and a sheet that slides in
+   * from the right side of the screen. Full width on phones. The end padding keeps
+   * the links clear of the floating menu button. header.js plays the link stagger
+   * and the closing slide; these CSS animations cover the opening without JS.
+   */
+  .header__drawer-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    background-color: color-mix(in srgb, var(--c-text) 30%, transparent);
+    animation: header-drawer-in var(--duration-base) ease;
+  }
+
+  .header__drawer-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+    inline-size: min(30rem, 100%);
+    block-size: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-block: calc(var(--header-height) + var(--space-lg)) max(var(--space-xl), env(safe-area-inset-bottom));
+    padding-inline: var(--page-margin) calc(3.5rem + var(--space-md) * 2);
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    animation: header-sheet-in var(--duration-slow) var(--ease-out-expo);
+  }
+
+  @media (min-width: 480px) {
+    .header__drawer-sheet {
+      border-start-start-radius: var(--stack-radius, 2rem);
+      border-end-start-radius: var(--stack-radius, 2rem);
+    }
+  }
+
+  /* Profile and Cart at the foot of the sheet, below an Old Rose rule. */
+  .header__drawer-extras {
+    display: grid;
+    gap: var(--space-2xs);
+    margin-block-start: auto;
+    padding-block-start: var(--space-md);
+    border-block-start: 2px solid var(--c-rose);
+  }
+
+  .header__drawer-extra {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding-block: var(--space-2xs);
+    color: inherit;
+    font-size: var(--text-lg);
+    text-decoration: none;
+  }
+
+  .header__drawer-extra-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 2px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    color: var(--c-rose);
+    transition: color var(--duration-base) var(--ease-out-expo);
+  }
+
+  .header__drawer-extra-icon svg {
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+  }
+
+  .header__drawer-extra-count {
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding-inline: 0.4rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--button-background);
+    color: var(--button-label);
+    font-size: var(--text-xs);
+    line-height: 1;
+  }
+
+  .header__drawer-list {
+    display: grid;
+    gap: clamp(0.5rem, 2.5vh, 1.25rem);
+  }
+
+  .header__drawer-link {
+    display: inline-block;
+    color: inherit;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(2.25rem, 1.5rem + 5vw, 3.5rem);
+    line-height: 1.05;
+    text-decoration: none;
+  }
+
+  .header__drawer-link[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.12em;
+  }
+
+  .header__drawer-sublist {
+    display: grid;
+    gap: var(--space-2xs);
+    margin-block-start: var(--space-xs);
+    padding-inline-start: var(--space-2xs);
+  }
+
+  .header__drawer-sublink {
+    color: inherit;
+    font-size: var(--text-lg);
+    text-decoration: none;
+  }
+
+  /* Short landscape phones: smaller drawer links so the list fits. */
+  @media (max-height: 480px) and (orientation: landscape) {
+    .header__drawer-link {
+      font-size: clamp(1.5rem, 1rem + 4vh, 2.25rem);
+    }
+  }
+
+  @media (min-width: 990px) {
+    .header__inner {
+      gap: var(--space-xl);
+    }
+
+    .header__nav {
+      display: block;
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    .header__nav-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: clamp(1.25rem, 2.5vw, 2.75rem);
+    }
+
+    .header__actions {
+      margin-inline-start: 0;
+    }
+
+    .header__drawer {
+      display: none;
+    }
+  }
+
+  /*
+   * Compact on scroll (.header--compactable, .is-compact toggled by header.js).
+   * The links slide up and fade one after another (--i is the link's index). The
+   * menu toggle leaves the bar and floats, fixed, at the right side of the screen:
+   * a circle with an Old Rose outline that fills with Old Rose on hover (icon turns
+   * white). Inside it is white so it stays visible on the Old Rose products section.
+   * It stays above the open menu and shows the close icon there.
+   */
+  .header__nav-item {
+    transition:
+      opacity var(--duration-base) var(--ease-out-expo),
+      translate var(--duration-base) var(--ease-out-expo),
+      visibility 0s linear;
+    transition-delay: calc(var(--i, 0) * 50ms);
+  }
+
+  .header.is-compact .header__nav-item {
+    opacity: 0;
+    translate: 0 -0.9rem;
+    visibility: hidden;
+    transition-delay:
+      calc(var(--i, 0) * 50ms),
+      calc(var(--i, 0) * 50ms),
+      calc(var(--i, 0) * 50ms + var(--duration-base));
+  }
+
+  .header.is-compact .header__menu-toggle {
+    position: fixed;
+    inset-block-start: calc(var(--header-height) + var(--space-md));
+    inset-inline-end: max(var(--space-md), env(safe-area-inset-right));
+    z-index: 3;
+    isolation: isolate;
+    overflow: hidden;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    border: 2px solid var(--c-rose);
+    background-color: var(--c-white);
+    color: var(--c-rose);
+    transition:
+      color var(--duration-base) var(--ease-out-expo),
+      scale var(--duration-fast) var(--ease-bounce);
+    animation: header-float-in var(--duration-slow) var(--ease-bounce) 150ms both;
+  }
+
+  .header.is-compact .header__menu-toggle svg {
+    inline-size: 1.6rem;
+    block-size: 1.6rem;
+  }
+
+  /*
+   * Hover fill: an Old Rose layer rises from the bottom like a cup filling, and the
+   * icon turns white. Shared by the floating toggle and the menu's Profile / Cart
+   * icons. The layer is a circle twice the button's size, so its top edge is a
+   * gentle curve as it rises.
+   */
+  .header.is-compact .header__menu-toggle::before,
+  .header__drawer-extra-icon::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -50%;
+    inset-block-start: 0;
+    z-index: -1;
+    inline-size: 200%;
+    aspect-ratio: 1;
+    border-radius: 42%;
+    background-color: var(--c-rose);
+    translate: 0 100%;
+    rotate: 0deg;
+    transition:
+      translate var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .header.is-compact .header__menu-toggle:focus-visible,
+  .header.is-compact .header__drawer[open] .header__menu-toggle,
+  .header__drawer-extra:focus-visible .header__drawer-extra-icon {
+    color: var(--c-white);
+  }
+
+  .header.is-compact .header__menu-toggle:focus-visible::before,
+  .header.is-compact .header__drawer[open] .header__menu-toggle::before,
+  .header__drawer-extra:focus-visible .header__drawer-extra-icon::before {
+    translate: 0 -25%;
+    rotate: 90deg;
+  }
+
+  .header.is-compact .header__menu-toggle:active {
+    scale: 0.92;
+  }
+
+  @media (hover: hover) {
+    .header.is-compact .header__menu-toggle:hover,
+    .header__drawer-extra:hover .header__drawer-extra-icon {
+      color: var(--c-white);
+    }
+
+    .header.is-compact .header__menu-toggle:hover::before,
+    .header__drawer-extra:hover .header__drawer-extra-icon::before {
+      translate: 0 -25%;
+      rotate: 90deg;
+    }
+
+    .header.is-compact .header__menu-toggle:hover {
+      scale: 1.06;
+    }
+  }
+
+  /* Desktop: no toggle in the bar at the top of the page; it only floats. */
+  @media (min-width: 990px) {
+    .header--compactable .header__drawer {
+      display: block;
+    }
+
+    .header--compactable:not(.is-compact) .header__drawer:not([open]) {
+      display: none;
+    }
+
+  }
+
+  @keyframes header-float-in {
+    from {
+      opacity: 0;
+      scale: 0.3;
+      rotate: -120deg;
+      translate: 150% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .header__nav-item,
+    .header.is-compact .header__nav-item,
+    .header.is-compact .header__menu-toggle {
+      transition-delay: 0s !important;
+      animation-delay: 0s !important;
+    }
+  }
+
+  @keyframes header-pop {
+    from {
+      opacity: 0;
+      translate: -50% -0.4rem;
+    }
+  }
+
+  @keyframes header-sheet-in {
+    from {
+      translate: 100% 0;
+    }
+  }
+
+  @keyframes header-drawer-in {
+    from {
+      opacity: 0;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.header",
+  "class": "header-section",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "t:labels.logo",
+      "info": "t:info.header_logo"
+    },
+    {
+      "type": "range",
+      "id": "logo_width",
+      "label": "t:labels.logo_width",
+      "min": 60,
+      "max": 260,
+      "step": 10,
+      "unit": "px",
+      "default": 140,
+      "visible_if": "{{ section.settings.logo != blank }}"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "t:labels.menu",
+      "info": "t:info.header_menu",
+      "default": "main-menu"
+    },
+    {
+      "type": "link_list",
+      "id": "customer_account_menu",
+      "label": "t:labels.customer_account_menu",
+      "default": "customer-account-main-menu"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "white"
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky",
+      "label": "t:labels.sticky_header",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "overlay",
+      "label": "t:labels.header_overlay",
+      "info": "t:info.header_overlay",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "compact_on_scroll",
+      "label": "t:labels.header_compact",
+      "info": "t:info.header_compact",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

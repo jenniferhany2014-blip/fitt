@@ -1,0 +1,544 @@
+{% comment %}
+  Section contract.
+  How to pay & delivery (templates/page.how-to-pay.json, on the "How to pay" page,
+  linked from the cart and the footer). The store's only payment method is InstaPay
+  on delivery: an intro, a QR card (the InstaPay QR code, falling back to
+  assets/instapay-qr.png, with the InstaPay address and a "Pay with InstaPay" button,
+  since a phone can't scan its own screen), numbered steps (blocks), the delivery
+  areas (blocks; the optional fee stays empty so fees show only at checkout) and the
+  minimum order note. Everything is editable.
+  assets/how-to-pay.js reveals the parts (off for reduced motion); a scan line moves
+  over the QR code (CSS, off for reduced motion).
+  @example
+  <!-- templates/page.how-to-pay.json → "main": { "type": "how-to-pay" } -->
+{% endcomment %}
+
+{%- liquid
+  assign steps = section.blocks | where: 'type', 'step'
+  assign areas = section.blocks | where: 'type', 'area'
+-%}
+
+<div class="pay full-width tone-{{ section.settings.tone }}" data-pay>
+  <div class="pay__inner">
+    <div class="pay__intro" data-pay-reveal>
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="pay__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h1 class="pay__heading heading">{{ section.settings.heading }}</h1>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="pay__text rte">{{ section.settings.text }}</div>
+      {%- endif -%}
+    </div>
+
+    <aside class="pay__card" data-pay-card>
+      <div class="pay__qr">
+        {%- if section.settings.qr_image != blank -%}
+          {{
+            section.settings.qr_image
+            | image_url: width: 900
+            | image_tag: loading: 'eager', alt: section.settings.scan_label, sizes: '(min-width: 990px) 360px, 80vw', widths: '360, 600, 900', class: 'pay__qr-image'
+          }}
+        {%- else -%}
+          <img
+            class="pay__qr-image"
+            src="{{ 'instapay-qr.png' | asset_url }}"
+            width="1176"
+            height="1176"
+            loading="eager"
+            alt="{{ section.settings.scan_label | escape }}"
+          >
+        {%- endif -%}
+        <span class="pay__scan-line" aria-hidden="true"></span>
+      </div>
+      {%- if section.settings.scan_label != blank -%}
+        <p class="pay__scan">{{ section.settings.scan_label | escape }}</p>
+      {%- endif -%}
+      {%- if section.settings.instapay_address != blank -%}
+        <p class="pay__address">{{ section.settings.instapay_address | escape }}</p>
+      {%- endif -%}
+      {%- if section.settings.button_label != blank and section.settings.button_link != blank -%}
+        <a class="button pay__button" href="{{ section.settings.button_link }}" target="_blank" rel="noopener">
+          <span>{{ section.settings.button_label | escape }}</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      {%- endif -%}
+      {%- if section.settings.hint != blank -%}
+        <p class="pay__hint">{{ section.settings.hint | escape }}</p>
+      {%- endif -%}
+    </aside>
+
+    {%- if steps.size > 0 -%}
+      <div class="pay__block pay__block--steps">
+        {%- if section.settings.steps_heading != blank -%}
+          <h2 class="pay__block-title" data-pay-reveal>{{ section.settings.steps_heading | escape }}</h2>
+        {%- endif -%}
+        <ol class="pay__steps" role="list">
+          {%- for block in steps -%}
+            <li class="pay__step" data-pay-item {{ block.shopify_attributes }}>
+              <span class="pay__step-number" aria-hidden="true">{{ forloop.index }}</span>
+              <div class="pay__step-body">
+                {%- if block.settings.title != blank -%}
+                  <h3 class="pay__step-title">{{ block.settings.title | escape }}</h3>
+                {%- endif -%}
+                {%- if block.settings.text != blank -%}
+                  <p class="pay__step-text">{{ block.settings.text | escape }}</p>
+                {%- endif -%}
+              </div>
+            </li>
+          {%- endfor -%}
+        </ol>
+      </div>
+    {%- endif -%}
+
+    {%- if areas.size > 0 or section.settings.minimum_note != blank -%}
+      <div class="pay__block pay__block--areas">
+        {%- if section.settings.areas_heading != blank -%}
+          <h2 class="pay__block-title" data-pay-reveal>{{ section.settings.areas_heading | escape }}</h2>
+        {%- endif -%}
+        {%- if areas.size > 0 -%}
+          <ul class="pay__areas" role="list">
+            {%- for block in areas -%}
+              <li class="pay__area" data-pay-item {{ block.shopify_attributes }}>
+                <span class="pay__area-pin" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>
+                  </svg>
+                </span>
+                <span class="pay__area-name">{{ block.settings.name | escape }}</span>
+                {%- if block.settings.fee != blank -%}
+                  <span class="pay__area-fee">{{ block.settings.fee | escape }}</span>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+        {%- if section.settings.minimum_note != blank -%}
+          <p class="pay__minimum" data-pay-reveal>{{ section.settings.minimum_note | escape }}</p>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+<script src="{{ 'how-to-pay.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  /*
+   * How to pay: intro, steps and areas on the left; the QR card on the right (sticky
+   * on desktop). On phones the card comes right after the intro, because there the
+   * "Pay with InstaPay" button matters most.
+   */
+  .pay {
+    padding-block-start: var(--space-xl);
+  }
+
+  .pay__inner {
+    display: grid;
+    grid-template-areas: 'intro' 'card' 'steps' 'areas';
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+    padding-block-end: var(--space-section);
+  }
+
+  .pay__intro {
+    grid-area: intro;
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .pay__block--steps {
+    grid-area: steps;
+  }
+
+  .pay__block--areas {
+    grid-area: areas;
+  }
+
+  .pay__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .pay__eyebrow::before {
+    content: '';
+    inline-size: 2rem;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  .pay__heading {
+    font-size: clamp(2.4rem, 1.4rem + 4vw, 4.75rem);
+    line-height: 1;
+  }
+
+  .pay__heading em {
+    font-style: normal;
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    background-size: 100% 0.12em;
+  }
+
+  .pay__text {
+    max-inline-size: 38rem;
+    font-size: var(--text-md);
+  }
+
+  /* QR card */
+  .pay__card {
+    grid-area: card;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
+    align-self: start;
+    inline-size: min(100%, 26rem);
+    justify-self: center;
+    padding: clamp(1.25rem, 0.8rem + 2vw, 2rem);
+    border: 2px solid var(--c-rose);
+    border-radius: clamp(1.5rem, 1rem + 1.5vw, 2.25rem);
+    background-color: var(--c-white);
+    color: var(--c-text);
+    text-align: center;
+  }
+
+  .pay__qr {
+    position: relative;
+    inline-size: 100%;
+    max-inline-size: 20rem;
+    overflow: hidden;
+    border-radius: 1.25rem;
+  }
+
+  .pay__qr-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  /* A thin Old Rose line sweeps down the code, like a scanner. */
+  .pay__scan-line {
+    position: absolute;
+    inset-inline: 6%;
+    inset-block-start: 6%;
+    block-size: 3px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+    opacity: 0.7;
+    animation: pay-scan 2.8s var(--ease-in-out, ease-in-out) infinite alternate;
+  }
+
+  @keyframes pay-scan {
+    to {
+      inset-block-start: 92%;
+    }
+  }
+
+  .pay__scan {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-lg);
+  }
+
+  .pay__address {
+    padding: 0.35em 1em;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .pay__button {
+    gap: 0.5em;
+    inline-size: 100%;
+    min-block-size: 3.25rem;
+  }
+
+  .pay__hint {
+    font-size: var(--text-xs);
+    opacity: 0.85;
+  }
+
+  /* Steps and areas */
+  .pay__block {
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
+  }
+
+  .pay__block-title {
+    font-size: var(--text-xl);
+  }
+
+  .pay__steps,
+  .pay__areas {
+    display: grid;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pay__step {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-sm);
+    align-items: start;
+    padding: var(--space-md);
+    border-radius: 1.25rem;
+    background-color: var(--c-white);
+  }
+
+  .pay__step-number {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+    color: var(--c-white);
+    font-size: var(--text-md);
+  }
+
+  .pay__step-body {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .pay__step-title {
+    font-size: var(--text-lg);
+  }
+
+  .pay__step-text {
+    font-size: var(--text-sm);
+  }
+
+  .pay__areas {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  }
+
+  .pay__area {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid transparent;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    transition:
+      border-color var(--duration-base) ease,
+      transform var(--duration-base) var(--ease-out-expo);
+  }
+
+  .pay__area-pin {
+    display: inline-grid;
+    color: var(--c-rose);
+  }
+
+  .pay__area-name {
+    flex: 1;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+  }
+
+  .pay__area-fee {
+    flex: none;
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .pay__area:hover {
+      border-color: var(--c-rose);
+      transform: translateY(-3px);
+    }
+  }
+
+  .pay__minimum {
+    justify-self: start;
+    padding: 0.5em 1.1em;
+    border: 2px dashed var(--c-rose);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  @media (min-width: 990px) {
+    .pay__inner {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4.5fr);
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        'intro card'
+        'steps card'
+        'areas card';
+      align-items: start;
+      gap: var(--space-xl) clamp(2rem, 4vw, 4.5rem);
+    }
+
+    .pay__card {
+      position: sticky;
+      inset-block-start: calc(var(--header-height) + var(--space-md));
+      justify-self: stretch;
+      inline-size: 100%;
+    }
+
+    /* A grid item sticks within its grid area, so the section's bottom space lives in
+       the last row here: the card stays fully in view until the section ends. */
+    .pay__inner {
+      padding-block-end: 0;
+    }
+
+    .pay__block--areas {
+      padding-block-end: var(--space-section);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pay__scan-line {
+      display: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.how_to_pay",
+  "class": "how-to-pay-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "t:labels.eyebrow",
+      "default": "How to pay"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:labels.heading",
+      "default": "Pay with <em>InstaPay</em> on delivery"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:labels.text",
+      "default": "<p>No online payment needed. Order now and pay with InstaPay when your cookies arrive. The courier confirms your transfer before handing over your order.</p>"
+    },
+    {
+      "type": "image_picker",
+      "id": "qr_image",
+      "label": "t:labels.qr_image",
+      "info": "t:info.qr_image"
+    },
+    {
+      "type": "text",
+      "id": "scan_label",
+      "label": "t:labels.scan_label",
+      "default": "Scan to pay with InstaPay"
+    },
+    {
+      "type": "text",
+      "id": "instapay_address",
+      "label": "t:labels.instapay_address"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:labels.button_label",
+      "default": "Pay with InstaPay"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "t:labels.button_link",
+      "info": "t:info.button_link"
+    },
+    {
+      "type": "text",
+      "id": "hint",
+      "label": "t:labels.hint",
+      "default": "On your phone? Tap the button. It opens InstaPay."
+    },
+    {
+      "type": "text",
+      "id": "steps_heading",
+      "label": "t:labels.steps_heading",
+      "default": "How it works"
+    },
+    {
+      "type": "text",
+      "id": "areas_heading",
+      "label": "t:labels.areas_heading",
+      "default": "Where we deliver"
+    },
+    {
+      "type": "text",
+      "id": "minimum_note",
+      "label": "t:labels.minimum_note",
+      "default": "Minimum order 300 LE (delivery not included)"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "seashell"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "step",
+      "name": "t:general.pay_step",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "t:labels.step_title"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "t:labels.step_text"
+        }
+      ]
+    },
+    {
+      "type": "area",
+      "name": "t:general.pay_area",
+      "settings": [
+        {
+          "type": "text",
+          "id": "name",
+          "label": "t:labels.area_name"
+        },
+        {
+          "type": "text",
+          "id": "fee",
+          "label": "t:labels.area_fee",
+          "info": "t:info.pay_area_fee"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:general.how_to_pay"
+    }
+  ]
+}
+{% endschema %}

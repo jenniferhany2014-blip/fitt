@@ -1,0 +1,124 @@
+{% doc %}
+  Cart progress messages, shared by the cart drawer and the cart page:
+  - Minimum order (theme setting "Minimum order", 300 LE): how much is missing, with a
+    bar, until the cart total (products after discounts) reaches it. The Checkout
+    button (snippets/cart-checkout-button.liquid) stays locked until then.
+  - Free delivery bar (theme setting "Free delivery from"; hidden at 0).
+  - Box link: while the cart has no box yet, a small card points to the box builder
+    ("Pack of 6 for 530 LE → Build your box"), where the per-flavor limit applies.
+    There's deliberately no "add N more cookies for the box price" counter: it
+    invited customers to build a box from single cookies, outside the builder's rules.
+  assets/cart.js animates the bars from their previous width after each update.
+
+  @example
+  {% render 'cart-progress' %}
+{% enddoc %}
+
+{%- liquid
+  assign threshold = settings.cart_free_shipping_threshold | default: 0 | times: 100
+  assign small = settings.box_small_size | default: 6
+  assign has_box = false
+  for item in cart.items
+    if item.properties['_box'] != blank
+      assign has_box = true
+      break
+    endif
+  endfor
+-%}
+
+{%- liquid
+  assign minimum = settings.cart_minimum_order | default: 0 | times: 100
+-%}
+{%- if minimum > 0 and cart.item_count > 0 and cart.total_price < minimum -%}
+  {%- liquid
+    assign min_remaining = minimum | minus: cart.total_price
+    assign min_percent = cart.total_price | times: 100 | divided_by: minimum
+    assign min_remaining_money = min_remaining | money_without_trailing_zeros
+    assign minimum_money = minimum | money_without_trailing_zeros
+  -%}
+  <div class="cart-progress cart-progress--minimum" style="--progress: {{ min_percent }}%;" data-cart-progress="minimum">
+    <p class="cart-progress__text">{{ 'cart.minimum_remaining' | t: amount: min_remaining_money, minimum: minimum_money }}</p>
+    <span class="cart-progress__track" aria-hidden="true"><span class="cart-progress__bar"></span></span>
+  </div>
+{%- endif -%}
+
+{%- if threshold > 0 and cart.item_count > 0 -%}
+  {%- liquid
+    assign remaining = threshold | minus: cart.total_price
+    assign percent = cart.total_price | times: 100 | divided_by: threshold
+    if percent > 100
+      assign percent = 100
+    endif
+  -%}
+  <div class="cart-progress{% if remaining <= 0 %} is-complete{% endif %}" style="--progress: {{ percent }}%;" data-cart-progress="shipping">
+    <p class="cart-progress__text">
+      {%- if remaining > 0 -%}
+        {%- assign remaining_money = remaining | money -%}
+        {{ 'cart.free_shipping_remaining' | t: amount: remaining_money }}
+      {%- else -%}
+        {{ 'cart.free_shipping_unlocked' | t }}
+      {%- endif -%}
+    </p>
+    <span class="cart-progress__track" aria-hidden="true"><span class="cart-progress__bar"></span></span>
+  </div>
+{%- endif -%}
+
+{%- if has_box == false and settings.box_page != blank and cart.item_count > 0 -%}
+  {%- assign small_price = settings.box_small_price | times: 100 | money_without_trailing_zeros -%}
+  <a class="cart-progress cart-progress--promo" href="{{ settings.box_page.url }}">
+    <span class="cart-progress__text">{{ 'cart.box_promo' | t: size: small, price: small_price }}</span>
+    <span class="cart-progress__link">{{ 'cart.build_box' | t }} →</span>
+  </a>
+{%- endif -%}
+
+{% stylesheet %}
+  /* Progress cards: seashell card, message, and an Old Rose bar on a white track. */
+  .cart-progress {
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: 1.25rem;
+    background-color: var(--c-seashell);
+    color: var(--c-text);
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+
+  .cart-progress__track {
+    position: relative;
+    display: block;
+    block-size: 0.55rem;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+  }
+
+  .cart-progress__bar {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: var(--progress, 0%);
+    border-radius: inherit;
+    background-color: var(--c-rose);
+    transition: inline-size var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .cart-progress.is-complete .cart-progress__text::before {
+    content: '✓ ';
+  }
+
+  .cart-progress--promo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2xs) var(--space-sm);
+    border: 2px dashed var(--c-rose);
+    background-color: transparent;
+  }
+
+  .cart-progress__link {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+{% endstylesheet %}

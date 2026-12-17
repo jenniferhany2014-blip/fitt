@@ -1,0 +1,256 @@
+{% comment %}
+  Section contract.
+  Cart page (/cart): the cart lines on the left and a summary card on the right
+  (free-delivery and box progress, discounts, total, order note, Checkout). Shares
+  its snippets with the cart drawer. The form posts to /cart, so quantities, the
+  note and Checkout work without JavaScript (the "Update cart" button only shows
+  then); assets/cart.js updates lines in place through the Section Rendering API,
+  using this section's id from [data-cart-page].
+  @example
+  <!-- templates/cart.json → "main": { "type": "cart" } -->
+{% endcomment %}
+
+<div
+  class="cart-page full-width tone-{{ section.settings.tone }}"
+  data-cart-page
+  data-section-id="{{ section.id }}"
+>
+  <div class="cart-page__inner">
+    <div class="cart-page__head">
+      <h1 class="cart-page__title">{{ 'cart.your_cart' | t }}</h1>
+      {%- if cart.item_count > 0 -%}
+        <p class="cart-page__count">{{ 'cart.items_count' | t: count: cart.item_count }}</p>
+      {%- endif -%}
+      <a class="cart-page__continue" href="{{ routes.all_products_collection_url }}">
+        ← {{ 'cart.continue_shopping' | t }}
+      </a>
+    </div>
+
+    {%- if cart.item_count > 0 -%}
+      <form class="cart-page__layout" action="{{ routes.cart_url }}" method="post" id="CartPageForm">
+        <div class="cart-page__lines">
+          <ul class="cart-lines cart-lines--page" role="list">
+            {% render 'cart-lines', context: 'page' %}
+          </ul>
+          <noscript>
+            <button class="button button--secondary cart-page__update" type="submit">{{ 'cart.update_cart' | t }}</button>
+          </noscript>
+        </div>
+
+        <aside class="cart-page__summary">
+          <div class="cart-page__progress">{% render 'cart-progress' %}</div>
+          {% render 'cart-totals' %}
+          <div class="cart-page__note">
+            <label class="cart-page__note-label" for="CartNote-{{ section.id }}">{{ 'cart.note_label' | t }}</label>
+            <textarea
+              class="cart-page__note-input"
+              id="CartNote-{{ section.id }}"
+              name="note"
+              rows="3"
+              placeholder="{{ 'cart.note_placeholder' | t }}"
+              data-cart-note
+            >
+              {{- cart.note -}}
+            </textarea>
+          </div>
+          {% render 'cart-checkout-button', class_name: 'cart-page__checkout' %}
+          {% render 'cart-payment-note' %}
+        </aside>
+      </form>
+    {%- else -%}
+      <div class="cart-page__empty">
+        <img
+          class="cart-page__empty-image"
+          src="{{ 'cookie-small.webp' | asset_url }}"
+          width="360"
+          height="360"
+          loading="lazy"
+          alt=""
+        >
+        <p class="cart-page__empty-title">{{ 'cart.empty_title' | t }}</p>
+        <p>{{ 'cart.empty_text' | t }}</p>
+        <div class="cart-page__empty-actions">
+          <a class="button" href="{{ routes.all_products_collection_url }}">{{ 'cart.shop_cookies' | t }}</a>
+          {%- if settings.box_page != blank -%}
+            <a class="button button--secondary" href="{{ settings.box_page.url }}">{{ 'cart.build_box' | t }}</a>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .cart-page {
+    padding-block: calc(var(--header-height) * 0.5 + var(--space-xl)) var(--space-section);
+  }
+
+  .cart-page__inner {
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  .cart-page__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2xs) var(--space-md);
+  }
+
+  .cart-page__title {
+    font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
+    line-height: 1;
+  }
+
+  .cart-page__count {
+    font-size: var(--text-md);
+    opacity: 0.8;
+  }
+
+  .cart-page__continue {
+    margin-inline-start: auto;
+    color: inherit;
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-decoration-color: var(--c-rose);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  .cart-page__layout {
+    display: grid;
+    gap: var(--space-xl);
+    align-items: start;
+  }
+
+  .cart-page__lines {
+    display: grid;
+    gap: var(--space-md);
+    min-inline-size: 0;
+    padding: clamp(1rem, 0.6rem + 1.8vw, 2rem);
+    border-radius: clamp(1.5rem, 1rem + 1.5vw, 2.25rem);
+    background-color: var(--c-white);
+    color: var(--c-text);
+  }
+
+  .cart-page__lines .cart-line:last-child {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+
+  .cart-page__update {
+    justify-self: start;
+  }
+
+  .cart-page__summary {
+    display: grid;
+    gap: var(--space-md);
+    padding: clamp(1.25rem, 0.8rem + 2vw, 2.25rem);
+    border-radius: clamp(1.5rem, 1rem + 1.5vw, 2.25rem);
+    background-color: var(--c-white);
+    color: var(--c-text);
+  }
+
+  .cart-page__progress {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .cart-page__progress:empty {
+    display: none;
+  }
+
+  .cart-page__note {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .cart-page__note-label {
+    font-size: var(--text-sm);
+  }
+
+  .cart-page__note-input {
+    inline-size: 100%;
+    min-block-size: 5.5rem;
+    padding: 0.8rem 1rem;
+    border: 2px solid transparent;
+    border-radius: 1rem;
+    background-color: var(--c-seashell);
+    color: var(--c-text);
+    font: inherit;
+    resize: vertical;
+    transition: border-color var(--duration-fast) ease;
+  }
+
+  .cart-page__note-input:focus-visible {
+    border-color: var(--c-rose);
+    outline: none;
+  }
+
+  .cart-page__checkout {
+    inline-size: 100%;
+  }
+
+  .cart-page__empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-xs);
+    padding-block: var(--space-2xl);
+    text-align: center;
+  }
+
+  .cart-page__empty-image {
+    inline-size: min(13rem, 50vw);
+    block-size: auto;
+    margin-block-end: var(--space-sm);
+    animation: cart-float 4s var(--ease-in-out) infinite alternate;
+  }
+
+  .cart-page__empty-title {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-2xl);
+  }
+
+  .cart-page__empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-xs);
+    margin-block-start: var(--space-sm);
+  }
+
+  @media (min-width: 990px) {
+    .cart-page__layout {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: clamp(2rem, 4vw, 4.5rem);
+    }
+
+    .cart-page__summary {
+      position: sticky;
+      inset-block-start: calc(var(--header-height) + var(--space-md));
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.cart",
+  "settings": [
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "seashell"
+    }
+  ]
+}
+{% endschema %}

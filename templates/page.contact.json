@@ -1,0 +1,156 @@
+{
+  "sections": {
+    "main": {
+      "type": "contact-page",
+      "blocks": {
+        "channel_email": {
+          "type": "channel",
+          "settings": {
+            "kind": "email",
+            "title": "",
+            "value": "",
+            "link": "",
+            "message": "",
+            "note": "For orders, gifts and events.",
+            "badge": ""
+          }
+        },
+        "channel_instagram": {
+          "type": "channel",
+          "settings": {
+            "kind": "instagram",
+            "title": "",
+            "value": "@fitcrumble.eg",
+            "link": "https://www.instagram.com/fitcrumble.eg/",
+            "message": "",
+            "note": "Send us a DM or follow our latest bakes.",
+            "badge": ""
+          }
+        },
+        "info_delivery": {
+          "type": "info",
+          "settings": {
+            "icon": "delivery",
+            "title": "Delivery",
+            "text": "<p>We deliver to New Cairo, Nasr City, Heliopolis and Sheikh Zayed. Minimum order 300 LE, and you pay with InstaPay when your cookies arrive.</p>",
+            "link_label": "How to pay & delivery",
+            "link": "shopify://pages/how-to-pay"
+          }
+        },
+        "info_gifts": {
+          "type": "info",
+          "settings": {
+            "icon": "gift",
+            "title": "Gift boxes & events",
+            "text": "<p>Planning a party, an office treat or a gift? Tell us the date and how many cookies you need, and we’ll get back to you with the options.</p>",
+            "link_label": "",
+            "link": ""
+          }
+        },
+        "info_internships": {
+          "type": "info",
+          "settings": {
+            "icon": "team",
+            "title": "Internships",
+            "text": "<p>Want to join the Fit CrumBle team as an intern? Fill in our application form and we’ll get back to you.</p>",
+            "link_label": "Apply for an internship",
+            "link": "https://forms.gle/M58xod9EDi8RciaXA"
+          }
+        },
+        "info_hours": {
+          "type": "info",
+          "settings": {
+            "icon": "hours",
+            "title": "Opening hours",
+            "text": "",
+            "link_label": "",
+            "link": ""
+          }
+        }
+      },
+      "block_order": [
+        "channel_instagram",
+        "channel_email",
+        "info_delivery",
+        "info_gifts",
+        "info_internships",
+        "info_hours"
+      ],
+      "settings": {
+        "eyebrow": "Contact us",
+        "heading": "Hungry for <em>answers</em>?",
+        "text": "<p>Questions about an order, a gift box or an event? Send us a message on Instagram or use the form, and we’ll get back to you soon.</p>",
+        "show_page_content": true,
+        "show_form": true,
+        "form_heading": "Send us a message",
+        "form_text": "We read every message and reply as soon as we can.",
+        "topics": "Order question\nGift box or event\nWholesale\nSomething else",
+        "success_text": "Thanks for reaching out! Your message is on its way, and we’ll get back to you soon.",
+        "tone": "seashell",
+        "animate": true
+      }
+    },
+    "faq": {
+      "type": "faq",
+      "blocks": {
+        "question_delivery": {
+          "type": "question",
+          "settings": {
+            "question": "Where do you deliver?",
+            "answer": "<p>New Cairo, Nasr City, Heliopolis and Sheikh Zayed. You choose your area at checkout, where you also see the delivery fee.</p>"
+          }
+        },
+        "question_payment": {
+          "type": "question",
+          "settings": {
+            "question": "How do I pay?",
+            "answer": "<p>With InstaPay on delivery. When the courier arrives, you send the order total with InstaPay, and the courier confirms it before handing over your cookies.</p>"
+          }
+        },
+        "question_minimum": {
+          "type": "question",
+          "settings": {
+            "question": "Is there a minimum order?",
+            "answer": "<p>Yes, 300 LE in cookies. Delivery isn’t included in the minimum.</p>"
+          }
+        },
+        "question_box": {
+          "type": "question",
+          "settings": {
+            "question": "Can I mix flavors?",
+            "answer": "<p>Yes! Build a box of 6 or 12 and mix any flavors you like. A box costs less than buying the same cookies one by one.</p>"
+          }
+        },
+        "question_events": {
+          "type": "question",
+          "settings": {
+            "question": "Do you take orders for events and gifts?",
+            "answer": "<p>We love them. Send us a message with the date and how many cookies you need, and we’ll get back to you with the options.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "question_delivery",
+        "question_payment",
+        "question_minimum",
+        "question_box",
+        "question_events"
+      ],
+      "settings": {
+        "eyebrow": "Good to know",
+        "heading": "Questions, <em>answered</em>",
+        "text": "<p>Still have a question? Message us anytime. We’re happy to help.</p>",
+        "button_label": "",
+        "button_link": "",
+        "exclusive": true,
+        "open_first": true,
+        "tone": "white",
+        "animate": true
+      }
+    }
+  },
+  "order": [
+    "main",
+    "faq"
+  ]
+}

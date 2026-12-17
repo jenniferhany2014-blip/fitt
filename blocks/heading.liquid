@@ -1,0 +1,84 @@
+{% doc %}
+  Renders a heading in the theme's display font. Visual size and the semantic tag
+  are separate settings, so the look never breaks the page outline (keep one h1 per
+  page). Rich text allows bold, italic and links; italic words can be animated
+  by the section (the hero's "crumble" effect).
+
+  @example
+  {% content_for 'block', type: 'heading', id: 'heading' %}
+{% enddoc %}
+
+{%- liquid
+  assign tag = block.settings.tag | default: 'h2'
+-%}
+
+{%- if block.settings.text != blank -%}
+  <{{ tag }} class="heading heading--{{ block.settings.size }}" {{ block.shopify_attributes }}>
+    {{- block.settings.text -}}
+  </{{ tag }}>
+{%- endif -%}
+
+{% stylesheet %}
+  .heading {
+    min-inline-size: 0;
+    color: inherit;
+    overflow-wrap: break-word;
+  }
+
+  /* Italic words keep the upright title font (it has no italic); the hero animates them. */
+  .heading em {
+    font-style: normal;
+  }
+
+  .heading--display {
+    font-size: var(--text-display);
+    line-height: 0.95;
+  }
+
+  .heading--xl {
+    font-size: var(--text-2xl);
+  }
+
+  .heading--lg {
+    font-size: var(--text-xl);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.heading",
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "text",
+      "label": "t:labels.text",
+      "default": "Heading"
+    },
+    {
+      "type": "select",
+      "id": "size",
+      "label": "t:labels.size",
+      "options": [
+        { "value": "display", "label": "t:options.heading_size.display" },
+        { "value": "xl", "label": "t:options.heading_size.xl" },
+        { "value": "lg", "label": "t:options.heading_size.lg" }
+      ],
+      "default": "xl"
+    },
+    {
+      "type": "select",
+      "id": "tag",
+      "label": "t:labels.tag",
+      "info": "t:info.tag",
+      "options": [
+        { "value": "h1", "label": "H1" },
+        { "value": "h2", "label": "H2" },
+        { "value": "h3", "label": "H3" },
+        { "value": "p", "label": "P" }
+      ],
+      "default": "h2"
+    }
+  ],
+  "presets": [{ "name": "t:general.heading" }]
+}
+{% endschema %}

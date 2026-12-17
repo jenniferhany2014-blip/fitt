@@ -1,0 +1,77 @@
+{% doc %}
+  Works out the price to show for each box in the cart, from what Shopify actually
+  charges. Outputs `|<box id>=<cents>|<box id>=<cents>|` (captured and read by
+  snippets/cart-lines.liquid and snippets/cart-totals.liquid).
+
+  Shopify's automatic box discounts are spread over every eligible cookie in the
+  cart (extra single cookies too), so line prices after discount look odd (535.72 +
+  89.29). Instead, the discount Shopify really applied to the lines is given to the
+  boxes first:
+  - each full box shows its box price from Theme settings → Cart & box (530 / 1020)
+    when Shopify's discount covers it;
+  - if Shopify gave less (the discount is off, or its amount doesn't match the
+    setting), the box shows its regular price minus what Shopify did take off, so
+    the cart never shows a price Shopify won't charge.
+  Single cookies keep their own price; any discount left over shows as one
+  "Discount" row in cart-totals, so the lines always add up to Shopify's total.
+
+  @example
+  {% capture box_prices %}{% render 'cart-box-prices' %}{% endcapture %}
+{% enddoc %}
+
+{%- liquid
+  assign remaining = 0
+  for item in cart.items
+    assign line_discount = item.original_line_price | minus: item.final_line_price
+    assign remaining = remaining | plus: line_discount
+  endfor
+
+  assign box_ids = '|'
+  for item in cart.items
+    assign box_id = item.properties['_box']
+    if box_id != blank
+      assign token = '|' | append: box_id | append: '|'
+      unless box_ids contains token
+        assign box_ids = box_ids | append: box_id | append: '|'
+      endunless
+    endif
+  endfor
+  assign box_list = box_ids | remove_first: '|' | split: '|'
+
+  assign output = '|'
+  for box_id in box_list
+    assign box_size = box_id | split: '-' | first | plus: 0
+    assign box_count = 0
+    assign box_original = 0
+    for item in cart.items
+      if item.properties['_box'] == box_id
+        assign box_count = box_count | plus: item.quantity
+        assign box_original = box_original | plus: item.original_line_price
+      endif
+    endfor
+
+    assign box_target = box_original
+    if box_count == box_size
+      if box_size == settings.box_small_size and settings.box_small_price > 0
+        assign box_target = settings.box_small_price | times: 100
+      elsif box_size == settings.box_large_size and settings.box_large_price > 0
+        assign box_target = settings.box_large_price | times: 100
+      endif
+    endif
+
+    assign wanted = box_original | minus: box_target
+    if wanted < 0
+      assign wanted = 0
+    endif
+    if wanted <= remaining
+      assign box_price = box_target
+      assign remaining = remaining | minus: wanted
+    else
+      assign box_price = box_original | minus: remaining
+      assign remaining = 0
+    endif
+
+    assign output = output | append: box_id | append: '=' | append: box_price | append: '|'
+  endfor
+-%}
+{{- output -}}

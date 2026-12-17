@@ -1,0 +1,697 @@
+{% comment %}
+  Section contract.
+  Site footer (sections/footer-group.json). A white panel with large rounded top
+  corners that rises a little over the last section of every page, like the stacked
+  section transitions. Top row: the brand (logo image or the store name in the logo
+  color, a tagline and an optional Instagram icon button), a menu (Content → Menus), links to the
+  store policies written in Settings → Policies, and a contact column (email, falling
+  back to the store email, and the Instagram handle taken from the link). Then the big
+  brand name, whose letters bounce up into place (assets/footer.js, off for reduced
+  motion) and hop on hover. Bottom bar: copyright, the InstaPay payment badge (linked to
+  the How to pay page) and a "Back to top" link. Everything is editable; empty parts
+  are hidden.
+  @example
+  <!-- sections/footer-group.json → "footer": { "type": "footer" } -->
+{% endcomment %}
+
+{%- liquid
+  assign menu = section.settings.menu
+  assign email = section.settings.email | default: shop.email | strip
+  assign instagram_url = section.settings.instagram_url
+  assign instagram_handle = ''
+  if instagram_url != blank
+    assign instagram_handle = instagram_url | split: '?' | first | split: '/' | last | prepend: '@'
+  endif
+
+  assign show_policies = false
+  if section.settings.show_policies and shop.policies.size > 0
+    assign show_policies = true
+  endif
+
+  assign show_contact = false
+  if email != blank or instagram_url != blank or section.settings.contact_text != blank
+    assign show_contact = true
+  endif
+
+  assign policies_label = section.settings.policies_heading
+  if policies_label == blank
+    assign policies_label = 'footer.policies' | t
+  endif
+
+  assign logo = section.settings.logo
+  assign logo_sizes = section.settings.logo_width | append: 'px'
+-%}
+
+<footer
+  class="footer full-width tone-{{ section.settings.tone }}"
+  style="--footer-logo-width: {{ section.settings.logo_width }}px;"
+  data-footer
+  {% if section.settings.animate %}
+    data-animate-footer
+  {% endif %}
+>
+  <div class="footer__inner">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <a class="footer__logo" href="{{ routes.root_url }}">
+          {%- if logo -%}
+            {{
+              logo
+              | image_url: width: 600
+              | image_tag:
+                class: 'footer__logo-image',
+                widths: '160, 240, 320, 480, 600',
+                sizes: logo_sizes,
+                loading: 'lazy',
+                alt: shop.name
+            }}
+          {%- else -%}
+            <span class="footer__logo-text">
+              {{- shop.name | escape -}}
+              {%- if section.settings.show_registered -%}
+                <sup class="footer__registered">®</sup>
+              {%- endif -%}
+            </span>
+          {%- endif -%}
+        </a>
+        {%- if section.settings.tagline != blank -%}
+          <div class="footer__tagline rte">{{ section.settings.tagline }}</div>
+        {%- endif -%}
+        {%- if instagram_url != blank and section.settings.show_instagram_button -%}
+          <a class="footer__social" href="{{ instagram_url }}" target="_blank" rel="noopener">
+            {%- render 'contact-icon', name: 'instagram' -%}
+            <span class="visually-hidden">{{ 'contact.social.instagram' | t }} {{ 'contact.new_window' | t }}</span>
+          </a>
+        {%- endif -%}
+      </div>
+
+      {%- if menu.links.size > 0 -%}
+        <nav class="footer__col" aria-label="{{ section.settings.menu_heading | default: menu.title | escape }}">
+          {%- if section.settings.menu_heading != blank -%}
+            <h2 class="footer__heading">{{ section.settings.menu_heading | escape }}</h2>
+          {%- endif -%}
+          <ul class="footer__links" role="list">
+            {%- for link in menu.links -%}
+              <li>
+                <a
+                  class="footer__link"
+                  href="{{ link.url }}"
+                  {% if link.current %}
+                    aria-current="page"
+                  {% endif %}
+                >
+                  {{- link.title | escape -}}
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+      {%- endif -%}
+
+      {%- if show_policies -%}
+        <nav class="footer__col" aria-label="{{ policies_label | escape }}">
+          {%- if section.settings.policies_heading != blank -%}
+            <h2 class="footer__heading">{{ section.settings.policies_heading | escape }}</h2>
+          {%- endif -%}
+          <ul class="footer__links" role="list">
+            {%- for policy in shop.policies -%}
+              <li><a class="footer__link" href="{{ policy.url }}">{{ policy.title | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+      {%- endif -%}
+
+      {%- if show_contact -%}
+        <div class="footer__col footer__col--contact">
+          {%- if section.settings.contact_heading != blank -%}
+            <h2 class="footer__heading">{{ section.settings.contact_heading | escape }}</h2>
+          {%- endif -%}
+          <ul class="footer__links" role="list">
+            {%- if email != blank -%}
+              <li>
+                <a class="footer__link footer__link--icon" href="mailto:{{ email }}">
+                  {%- render 'contact-icon', name: 'email' -%}
+                  <span>{{ email | escape }}</span>
+                </a>
+              </li>
+            {%- endif -%}
+            {%- if instagram_url != blank -%}
+              <li>
+                <a class="footer__link footer__link--icon" href="{{ instagram_url }}" target="_blank" rel="noopener">
+                  {%- render 'contact-icon', name: 'instagram' -%}
+                  <span>{{ instagram_handle | escape }}</span>
+                  <span class="visually-hidden">{{ 'contact.new_window' | t }}</span>
+                </a>
+              </li>
+            {%- endif -%}
+          </ul>
+          {%- if section.settings.contact_text != blank -%}
+            <p class="footer__note">{{ section.settings.contact_text | escape }}</p>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- if section.settings.show_wordmark and section.settings.wordmark != blank -%}
+      {%- assign wordmark_chars = section.settings.wordmark | strip | split: '' -%}
+      <p class="footer__wordmark" aria-hidden="true" data-footer-wordmark>
+        {%- for char in wordmark_chars -%}
+          {%- if char == ' ' -%}
+            <span class="footer__space"> </span>
+          {%- else -%}
+            <span class="footer__letter">{{ char | escape }}</span>
+          {%- endif -%}
+        {%- endfor -%}
+      </p>
+    {%- endif -%}
+
+    <div class="footer__bottom">
+      <p class="footer__copyright">
+        &copy; {{ 'now' | date: '%Y' }}
+        {{ shop.name | link_to: routes.root_url }}
+        {%- if section.settings.show_powered_by %} · {{ powered_by_link }}{% endif -%}
+      </p>
+
+      {%- comment -%}
+        The store's only payment method is InstaPay on delivery (a manual method, which
+        Shopify has no icon for), so the footer shows a text badge instead of payment
+        icons, linked to the How to pay page when one is chosen in Theme settings →
+        Cart & box.
+      {%- endcomment -%}
+      {%- if section.settings.show_payment_icons and section.settings.payment_badge != blank -%}
+        {%- if settings.payment_page != blank -%}
+          <a class="footer__badge" href="{{ settings.payment_page.url }}">
+        {%- else -%}
+          <span class="footer__badge">
+        {%- endif -%}
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/><path d="M9.5 9.5l2 2 3.5-4"/>
+        </svg>
+        {{ section.settings.payment_badge | escape }}
+        {%- if settings.payment_page != blank -%}
+          </a>
+        {%- else -%}
+          </span>
+        {%- endif -%}
+      {%- endif -%}
+
+      {%- if section.settings.show_back_to_top -%}
+        <a class="footer__top-link" href="#MainContent">
+          <span>{{ 'footer.back_to_top' | t }}</span>
+          <span class="footer__top-icon" aria-hidden="true">{% render 'contact-icon', name: 'arrow' %}</span>
+        </a>
+      {%- endif -%}
+    </div>
+  </div>
+</footer>
+
+<script src="{{ 'footer.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  /*
+   * Footer: a rounded panel that overlaps the end of the page by the stack radius,
+   * so its corners show the last section's color behind them.
+   */
+  .footer {
+    position: relative;
+    z-index: 2;
+    margin-block-start: calc(var(--stack-radius) * -1);
+    padding-block: var(--space-2xl) var(--space-md);
+    border-start-start-radius: var(--stack-radius);
+    border-start-end-radius: var(--stack-radius);
+  }
+
+  .footer__inner {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  /* Phones: brand and contact full width, menu and policies side by side. */
+  .footer__top {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-xl) var(--space-lg);
+  }
+
+  .footer__brand,
+  .footer__col--contact {
+    grid-column: 1 / -1;
+  }
+
+  .footer__brand,
+  .footer__col {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+  }
+
+  .footer__logo {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .footer__logo-text {
+    color: var(--c-logo);
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-xl);
+    line-height: 1;
+  }
+
+  /* Margin has no ®, so it comes from the body font, small and raised. */
+  .footer__registered {
+    margin-inline-start: 0.08em;
+    font-family: var(--font-body--family);
+    font-size: 0.42em;
+    line-height: 0;
+    vertical-align: super;
+  }
+
+  .footer__logo-image {
+    inline-size: min(var(--footer-logo-width), 60vw);
+    block-size: auto;
+  }
+
+  .footer__tagline {
+    max-inline-size: 22rem;
+  }
+
+  /* Old Rose outlined circle that fills from the bottom on hover. */
+  .footer__social {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 2px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    color: var(--c-rose);
+    transition: color var(--duration-base) var(--ease-out-expo);
+  }
+
+  .footer__social .contact-icon {
+    inline-size: 1.3rem;
+    block-size: 1.3rem;
+  }
+
+  .footer__social::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -50%;
+    inset-block-start: 0;
+    z-index: -1;
+    inline-size: 200%;
+    aspect-ratio: 1;
+    border-radius: 42%;
+    background-color: var(--c-rose);
+    translate: 0 100%;
+    transition:
+      translate var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .footer__social:focus-visible {
+    color: var(--c-white);
+  }
+
+  .footer__social:focus-visible::before {
+    translate: 0 -25%;
+    rotate: 90deg;
+  }
+
+  .footer__heading {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-family: var(--font-body--family);
+    font-weight: var(--font-body--weight);
+    font-size: var(--text-xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .footer__heading::before {
+    content: '';
+    inline-size: 1.25rem;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  .footer__links {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* An Old Rose underline grows under links on hover and for the current page. */
+  .footer__link {
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    transition: background-size var(--duration-base) var(--ease-out-expo);
+  }
+
+  .footer__link[aria-current='page'],
+  .footer__link:focus-visible {
+    background-size: 100% 2px;
+  }
+
+  .footer__link--icon {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    background-image: none;
+  }
+
+  .footer__link--icon span {
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    transition: background-size var(--duration-base) var(--ease-out-expo);
+  }
+
+  .footer__link--icon:focus-visible span {
+    background-size: 100% 2px;
+  }
+
+  .footer__link--icon .contact-icon {
+    flex: none;
+    inline-size: 1.2rem;
+    block-size: 1.2rem;
+    color: var(--c-rose);
+  }
+
+  .footer__note {
+    max-inline-size: 22rem;
+    font-size: var(--text-sm);
+  }
+
+  @media (hover: hover) {
+    .footer__social:hover {
+      color: var(--c-white);
+    }
+
+    .footer__social:hover::before {
+      translate: 0 -25%;
+      rotate: 90deg;
+    }
+
+    .footer__link:hover,
+    .footer__link--icon:hover span {
+      background-size: 100% 2px;
+    }
+  }
+
+  /* The big brand name: fits the footer's width; letters hop on hover. */
+  .footer__wordmark {
+    overflow: clip;
+    padding-block: 0.08em;
+    color: var(--c-logo);
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(3rem, 20cqi, 18rem);
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .footer__letter {
+    display: inline-block;
+    transition: translate var(--duration-slow) var(--ease-bounce);
+  }
+
+  .footer__space {
+    display: inline-block;
+    inline-size: 0.22em;
+  }
+
+  @media (hover: hover) {
+    .footer__letter:hover {
+      translate: 0 -0.1em;
+    }
+  }
+
+  /* Bottom bar */
+  .footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm) var(--space-lg);
+    padding-block-start: var(--space-md);
+    border-block-start: 2px dashed color-mix(in srgb, var(--c-rose) 60%, transparent);
+    font-size: var(--text-sm);
+  }
+
+  .footer__copyright a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .footer__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.35em 0.9em;
+    border: 1.5px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    color: inherit;
+    font-size: var(--text-xs);
+    text-decoration: none;
+  }
+
+  .footer__badge svg {
+    color: var(--c-rose);
+  }
+
+  .footer__top-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .footer__top-icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--button-background);
+    color: var(--button-label);
+    transition: translate var(--duration-base) var(--ease-bounce);
+  }
+
+  .footer__top-icon .contact-icon {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    rotate: -90deg;
+  }
+
+  .footer__top-link:focus-visible .footer__top-icon {
+    translate: 0 -4px;
+  }
+
+  @media (hover: hover) {
+    .footer__top-link:hover .footer__top-icon {
+      translate: 0 -4px;
+    }
+  }
+
+  @media (min-width: 990px) {
+    .footer__top {
+      grid-template-columns: minmax(0, 1.6fr) repeat(auto-fit, minmax(10rem, 1fr));
+      gap: var(--space-xl) clamp(1.5rem, 4vw, 4rem);
+    }
+
+    .footer__brand,
+    .footer__col--contact {
+      grid-column: auto;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.footer",
+  "class": "footer-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:general.brand"
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "t:labels.logo",
+      "info": "t:info.footer_logo"
+    },
+    {
+      "type": "range",
+      "id": "logo_width",
+      "label": "t:labels.logo_width",
+      "min": 80,
+      "max": 280,
+      "step": 10,
+      "unit": "px",
+      "default": 160,
+      "visible_if": "{{ section.settings.logo != blank }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_registered",
+      "label": "t:labels.show_registered",
+      "default": true,
+      "visible_if": "{{ section.settings.logo == blank }}"
+    },
+    {
+      "type": "richtext",
+      "id": "tagline",
+      "label": "t:labels.tagline",
+      "default": "<p>Freshly baked protein cookies, delivered to your door.</p>"
+    },
+    {
+      "type": "url",
+      "id": "instagram_url",
+      "label": "t:labels.instagram_url"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_instagram_button",
+      "label": "t:labels.show_instagram_button",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:general.links"
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "t:labels.menu"
+    },
+    {
+      "type": "text",
+      "id": "menu_heading",
+      "label": "t:labels.menu_heading",
+      "default": "Explore"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_policies",
+      "label": "t:labels.show_policies",
+      "info": "t:info.footer_policies",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "policies_heading",
+      "label": "t:labels.policies_heading",
+      "default": "Policies",
+      "visible_if": "{{ section.settings.show_policies }}"
+    },
+    {
+      "type": "header",
+      "content": "t:general.contact"
+    },
+    {
+      "type": "text",
+      "id": "contact_heading",
+      "label": "t:labels.contact_heading",
+      "default": "Say hi"
+    },
+    {
+      "type": "text",
+      "id": "email",
+      "label": "t:labels.email",
+      "info": "t:info.contact_email"
+    },
+    {
+      "type": "text",
+      "id": "contact_text",
+      "label": "t:labels.contact_text",
+      "default": "We deliver to New Cairo, Nasr City, Heliopolis and Sheikh Zayed."
+    },
+    {
+      "type": "header",
+      "content": "t:general.bottom_bar"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_wordmark",
+      "label": "t:labels.show_wordmark",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "wordmark",
+      "label": "t:labels.wordmark",
+      "default": "Fit CrumBle",
+      "visible_if": "{{ section.settings.show_wordmark }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_payment_icons",
+      "label": "t:labels.show_payment_icons",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "payment_badge",
+      "label": "t:labels.payment_badge",
+      "default": "InstaPay on delivery",
+      "visible_if": "{{ section.settings.show_payment_icons }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_back_to_top",
+      "label": "t:labels.show_back_to_top",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_powered_by",
+      "label": "t:labels.show_powered_by",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "t:general.layout"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "white"
+    },
+    {
+      "type": "checkbox",
+      "id": "animate",
+      "label": "t:labels.animate_footer",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

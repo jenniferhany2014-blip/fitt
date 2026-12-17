@@ -1,0 +1,444 @@
+/** Critical CSS for the theme. This file is included on every page. */
+
+/* Reset styles inspired by https://www.joshwcomeau.com/css/custom-css-reset/ */
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Keep the scrollbar's space when scrolling is locked (cart, menu, intro), so the
+     page doesn't jump sideways as an overlay opens. */
+  scrollbar-gutter: stable;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+html:has(dialog[scroll-lock][open], details[scroll-lock][open]) {
+  overflow: hidden;
+}
+
+/*
+ * Intro loader: <head> sets .intro-active before the first paint. Until the overlay
+ * starts fading (.intro-exiting) the page stays hidden on the overlay's color, so
+ * nothing (header, hero) can flash before the overlay is parsed.
+ */
+html.js.intro-active {
+  background-color: var(--intro-background, var(--c-offwhite));
+}
+
+html.js.intro-active:not(.intro-exiting) body {
+  visibility: hidden;
+}
+
+html.js.intro-active [data-intro] {
+  visibility: visible;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
+
+input,
+textarea,
+select {
+  border-radius: var(--style-border-radius-inputs);
+}
+
+select {
+  background-color: var(--color-background);
+  color: currentcolor;
+}
+
+dialog {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
+
+p {
+  text-wrap: pretty;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  overflow-wrap: break-word;
+}
+
+p:empty {
+  display: none;
+}
+
+:is(p, h1, h2, h3, h4, h5, h6):first-child,
+:empty:first-child + :where(p, h1, h2, h3, h4, h5, h6) {
+  margin-block-start: 0;
+}
+
+:is(p, h1, h2, h3, h4, h5, h6):last-child,
+:where(p, h1, h2, h3, h4, h5, h6) + :has(+ :empty:last-child) {
+  margin-block-end: 0;
+}
+
+/**
+ * Color tones
+ *
+ * Text is the Text color (sky blue, a little darker than the palette Sky Blue: #4F90BA). The logo color (plum) is used for the logo only. Old rose and
+ * sky blue are solid accent colors (underlines, highlights, badges), never text and
+ * never behind text, because the text color is not readable on them. No gradients.
+ * A section switches tone with one class: `tone-white`, `tone-seashell` or
+ * `tone-offwhite`.
+ *
+ * Buttons: solid text color with a seashell / off-white label (5.5:1+).
+ */
+:root,
+.tone-white {
+  --color-background: var(--c-white);
+  --color-foreground: var(--c-text);
+  --color-accent: var(--c-rose);
+  --button-background: var(--c-text);
+  --button-label: var(--c-white);
+  --color-focus: var(--c-text);
+}
+
+.tone-seashell {
+  --color-background: var(--c-seashell);
+  --color-foreground: var(--c-text);
+  --color-accent: var(--c-rose);
+  --button-background: var(--c-text);
+  --button-label: var(--c-seashell);
+  --color-focus: var(--c-text);
+}
+
+.tone-offwhite {
+  --color-background: var(--c-offwhite);
+  --color-foreground: var(--c-text);
+  --color-accent: var(--c-rose);
+  --button-background: var(--c-text);
+  --button-label: var(--c-offwhite);
+  --color-focus: var(--c-text);
+}
+
+/* Old rose section background (owner choice): text stays the text color. */
+.tone-rose {
+  --color-background: var(--c-rose);
+  --color-foreground: var(--c-text);
+  --color-accent: var(--c-seashell);
+  --button-background: var(--c-text);
+  --button-label: var(--c-white);
+  --color-focus: var(--c-text);
+}
+
+:is(.tone-white, .tone-seashell, .tone-offwhite, .tone-rose) {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
+
+/** Header height (read by the header and full-screen sections) */
+:root {
+  --header-height: 4rem;
+}
+
+@media (min-width: 990px) {
+  :root {
+    --header-height: 5rem;
+  }
+}
+
+/** Theme styles below */
+body {
+  font-family: var(--font-body--family);
+  font-weight: var(--font-body--weight);
+  font-style: var(--font-body--style);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+main:focus {
+  outline: none;
+}
+
+h1,
+h2,
+h3,
+.heading {
+  font-family: var(--font-heading--family);
+  font-weight: var(--font-heading--weight);
+  font-synthesis-weight: none;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/** Buttons */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-block-size: 3rem;
+  padding: 0.75em 1.75em;
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background-color: var(--button-background);
+  color: var(--button-label);
+  font-size: var(--text-md);
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-bounce),
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+}
+
+.button--secondary {
+  background-color: transparent;
+  color: var(--color-foreground);
+  border-color: currentcolor;
+}
+
+@media (hover: hover) {
+  .button:hover {
+    transform: translateY(-2px) scale(1.02);
+  }
+
+  .button--secondary:hover {
+    background-color: var(--color-foreground);
+    color: var(--color-background);
+    border-color: var(--color-foreground);
+  }
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+/**
+ * Rich text written in the Shopify admin editor (product descriptions, pages,
+ * richtext settings): spacing, headings, lists and links in the theme's style.
+ */
+.rte > * + * {
+  margin-block-start: 0.85em;
+}
+
+.rte :is(h1, h2, h3, h4, h5, h6) {
+  margin-block-start: 1.2em;
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.rte > :first-child {
+  margin-block-start: 0;
+}
+
+.rte :is(ul, ol) {
+  display: grid;
+  gap: 0.35em;
+  padding-inline-start: 1.25em;
+}
+
+.rte ul li::marker {
+  color: var(--c-rose);
+}
+
+.rte a {
+  color: inherit;
+  text-decoration-color: var(--c-rose);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.rte strong {
+  font-weight: 700;
+}
+
+/** Utilities */
+/* `hidden` always wins over component display rules (e.g. live cart badges). */
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Split headings (FC.motion.splitWords): each word rises out of its own mask. */
+.fc-word-mask {
+  display: inline-block;
+  overflow: clip;
+  padding-block-end: 0.12em;
+  margin-block-end: -0.12em;
+  vertical-align: top;
+}
+
+.fc-word {
+  display: inline-block;
+}
+
+/*
+ * Above-the-fold content that a script animates in is hidden by its section's CSS
+ * until the script marks it ready. This failsafe shows it after 2.5 s regardless.
+ */
+@keyframes fc-reveal-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-sm);
+  inset-inline-start: var(--space-sm);
+  z-index: 1000;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-foreground);
+  color: var(--color-background);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/** Section layout utilities */
+
+/**
+ * Setup a grid that enables both full-width and constrained layouts
+ * depending on the class of the child elements.
+ *
+ * By default, a minimum content margin is set on the left and right
+ * sides of the section and the content is centered in the viewport to
+ * not exceed the maximum page width.
+ *
+ * When a child element is given the `full-width` class, it will span
+ * the entire viewport.
+ */
+.shopify-section {
+  --content-width: min(
+    calc(var(--page-width) - var(--page-margin) * 2),
+    calc(100% - var(--page-margin) * 2)
+  );
+  --content-margin: minmax(var(--page-margin), 1fr);
+  --content-grid: var(--content-margin) var(--content-width) var(--content-margin);
+
+  /* This is required to make <img> elements work as background images */
+  position: relative;
+  grid-template-columns: var(--content-grid);
+  display: grid;
+  width: 100%;
+}
+
+/* Child elements, by default, are constrained to the central column of the grid. */
+.shopify-section > * {
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* Child elements that use the full-width utility class span the entire viewport. */
+.shopify-section > .full-width {
+  grid-column: 1 / -1;
+}
+
+/**
+ * Section transitions (assets/section-transitions.js): the entering section rises
+ * over the previous one with rounded top corners.
+ */
+:root {
+  --stack-radius: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
+}
+
+.fc-stacked {
+  position: relative;
+  z-index: 1;
+}
+
+.fc-stacked > .full-width {
+  border-start-start-radius: var(--stack-radius);
+  border-start-end-radius: var(--stack-radius);
+}
+
+/** Smooth scroll (Lenis) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/** Page transitions (cross-document View Transitions; opt-in lives in css-variables) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: var(--ease-in-out);
+}
+
+/** Reduced motion: keep content, drop movement */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

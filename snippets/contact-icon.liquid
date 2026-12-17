@@ -1,0 +1,54 @@
+{% doc %}
+  Renders a small line icon for contact details and social links. Decorative: the
+  surrounding link carries the accessible name.
+
+  @param {string} name - One of: email, phone, whatsapp, address, hours, instagram, facebook, tiktok, arrow, delivery, gift, chat, check, team
+
+  @example
+  {% render 'contact-icon', name: 'email' %}
+{% enddoc %}
+
+<svg
+  class="contact-icon"
+  viewBox="0 0 24 24"
+  width="24"
+  height="24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  {%- case name -%}
+    {%- when 'email' -%}
+      <rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/>
+    {%- when 'phone' -%}
+      <path d="M6.6 3.5h2.9l1.6 4-2.1 1.4a11 11 0 0 0 6.1 6.1l1.4-2.1 4 1.6v2.9a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z"/>
+    {%- when 'whatsapp' -%}
+      <path d="M4 20.5 5.3 16.6A8.5 8.5 0 1 1 8.4 19.4z"/><path d="M9.2 8.6c-.3 2.9 2.6 6 5.6 5.9l.9-1.4-1.9-.9-.8.7a3.9 3.9 0 0 1-1.9-1.9l.7-.8-.9-1.9z"/>
+    {%- when 'address' -%}
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>
+    {%- when 'hours' -%}
+      <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+    {%- when 'instagram' -%}
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><circle cx="17.1" cy="6.9" r="0.4" fill="currentColor"/>
+    {%- when 'facebook' -%}
+      <path d="M14.5 21v-7.5h2.7l.4-3.1h-3.1V8.6c0-.9.3-1.5 1.6-1.5h1.7V4.3a22 22 0 0 0-2.5-.1c-2.4 0-4.1 1.5-4.1 4.2v2.1H8.5v3.1h2.7V21"/>
+    {%- when 'tiktok' -%}
+      <path d="M14 3.5v11.2a3.6 3.6 0 1 1-3.6-3.6"/><path d="M14 3.5c.4 2.7 2.3 4.5 5 4.7"/>
+    {%- when 'arrow' -%}
+      <path d="M5 12h13M13 6l6 6-6 6"/>
+    {%- when 'delivery' -%}
+      <path d="M2.5 6.5h11v9h-11z"/><path d="M13.5 10h3.7l2.8 3v2.5h-6.5"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="16.5" cy="17.5" r="1.9"/>
+    {%- when 'gift' -%}
+      <rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12"/><path d="M12 8.5C10.5 5 7 4.5 7 7c0 1.2 1.5 1.5 5 1.5zm0 0c1.5-3.5 5-4 5-1.5 0 1.2-1.5 1.5-5 1.5z"/>
+    {%- when 'chat' -%}
+      <path d="M20 15.5a2 2 0 0 1-2 2H8.5L4 21V6.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>
+    {%- when 'check' -%}
+      <path d="m5 12.5 4.5 4.5L19 7.5"/>
+    {%- when 'team' -%}
+      <circle cx="9.5" cy="8" r="3.5"/><path d="M3.5 20a6 6 0 0 1 12 0"/><path d="M18.5 8.5v6M15.5 11.5h6"/>
+  {%- endcase -%}
+</svg>

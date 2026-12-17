@@ -1,0 +1,137 @@
+{% doc %}
+  Cookie Minis scene: the opened pack with minis pouring out of its torn top-right
+  corner. Decorative (aria-hidden). assets/minis-scene.js animates it: in "scroll"
+  mode the pour is scrubbed with the scroll (home page Contact section); in "play"
+  mode it plays once when the scene comes into view (top of the Contact page). The
+  section that renders this snippet loads minis-scene.js.
+
+  Positions (--x, --y, --w) are % of a 1376 × 768 frame, taken from the reference
+  design: the pack on the left, minis pouring out of its torn top-right corner.
+
+  @param {image} [pack_image] - Optional cut-out pack image. Falls back to assets/minis-pack.webp.
+  @param {string} [mode] - 'scroll' (default) or 'play'.
+  @param {string} [sizes] - `sizes` for the pack image. Default: '(min-width: 990px) 28vw, 47vw'.
+  @param {string} [loading] - 'lazy' (default) or 'eager' when the scene is near the top of the page.
+  @param {string} [class_name] - Extra classes for the scene's root element (grid placement).
+
+  @example
+  {% render 'minis-scene', pack_image: section.settings.minis_pack_image, mode: 'play', loading: 'eager', class_name: 'cpage__scene' %}
+{% enddoc %}
+
+{%- liquid
+  assign scene_mode = mode | default: 'scroll'
+  assign scene_sizes = sizes | default: '(min-width: 990px) 28vw, 47vw'
+  assign scene_loading = loading | default: 'lazy'
+-%}
+
+<div
+  class="minis-scene{% if class_name != blank %} {{ class_name }}{% endif %}"
+  aria-hidden="true"
+  data-minis-scene
+  data-minis-mode="{{ scene_mode }}"
+>
+  <span class="minis-scene__mouth" data-minis-mouth></span>
+  {%- if pack_image -%}
+    {{
+      pack_image
+      | image_url: width: 900
+      | image_tag:
+        class: 'minis-scene__pack',
+        widths: '320, 480, 640, 760, 900',
+        sizes: scene_sizes,
+        loading: scene_loading,
+        alt: ''
+    }}
+  {%- else -%}
+    <img
+      class="minis-scene__pack"
+      src="{{ 'minis-pack.webp' | asset_url }}"
+      width="760"
+      height="771"
+      loading="{{ scene_loading }}"
+      alt=""
+    >
+  {%- endif -%}
+  <span class="minis-scene__mini" style="--x: 45.71; --y: 28.26; --w: 5.23;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-10.webp' | asset_url }}" width="72" height="75" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 53.42; --y: 25.52; --w: 7.63;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-6.webp' | asset_url }}" width="105" height="105" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 56.90; --y: 42.71; --w: 6.03;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-9.webp' | asset_url }}" width="83" height="73" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 54.51; --y: 55.99; --w: 6.83;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-4.webp' | asset_url }}" width="94" height="105" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 62.14; --y: 32.81; --w: 3.71;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-17.webp' | asset_url }}" width="51" height="50" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 61.56; --y: 48.83; --w: 4.22;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-14.webp' | asset_url }}" width="58" height="67" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 68.10; --y: 45.44; --w: 8.07;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-1.webp' | asset_url }}" width="111" height="93" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 61.85; --y: 63.28; --w: 4.14;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-13.webp' | asset_url }}" width="57" height="63" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 59.67; --y: 72.79; --w: 4.07;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-16.webp' | asset_url }}" width="56" height="59" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 84.74; --y: 67.84; --w: 7.70;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-7.webp' | asset_url }}" width="106" height="101" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 80.60; --y: 77.99; --w: 2.83;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-23.webp' | asset_url }}" width="39" height="38" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 74.71; --y: 89.19; --w: 5.23;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-11.webp' | asset_url }}" width="72" height="72" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 58.50; --y: 26.04; --w: 1.89;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-22.webp' | asset_url }}" width="36" height="39" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 51.24; --y: 38.41; --w: 1.45;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-19.webp' | asset_url }}" width="47" height="49" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 66.86; --y: 33.59; --w: 1.31;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-20.webp' | asset_url }}" width="42" height="43" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 55.23; --y: 34.11; --w: 1.09;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-24.webp' | asset_url }}" width="37" height="37" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 75.58; --y: 78.12; --w: 1.16;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-21.webp' | asset_url }}" width="38" height="46" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini" style="--x: 78.49; --y: 83.33; --w: 1.02;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-18.webp' | asset_url }}" width="48" height="53" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini minis-scene__mini--front" style="--x: 77.40; --y: 52.73; --w: 8.70;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-2.webp' | asset_url }}" width="114" height="122" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini minis-scene__mini--front" style="--x: 65.99; --y: 79.56; --w: 8.40;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-5.webp' | asset_url }}" width="115" height="110" loading="{{ scene_loading }}" alt=""></span>
+  <span class="minis-scene__mini minis-scene__mini--front" style="--x: 89.53; --y: 88.50; --w: 9.20;" data-minis-piece><img class="minis-scene__mini-image" src="{{ 'minis-piece-3.webp' | asset_url }}" width="107" height="106" loading="{{ scene_loading }}" alt=""></span>
+</div>
+
+{% stylesheet %}
+  /*
+   * Cookie Minis scene: a 1376 × 768 frame (the reference design's proportions).
+   * The pack sits on the left; each mini is centred on its --x / --y spot (% of the
+   * frame) and sized by --w. minis-scene.js flies them out of the tear (the mouth).
+   * The stream may run past the frame's right edge; the section clips it.
+   */
+  .minis-scene {
+    position: relative;
+    min-inline-size: 0;
+    aspect-ratio: 1376 / 768;
+    pointer-events: none;
+  }
+
+  .minis-scene__pack {
+    position: absolute;
+    inset-inline-start: 7.19%;
+    inset-block-start: 10.03%;
+    z-index: 1;
+    inline-size: 47.02%;
+    block-size: auto;
+  }
+
+  .minis-scene__mouth {
+    position: absolute;
+    inset-inline-start: 47.6%;
+    inset-block-start: 29.3%;
+    inline-size: 1px;
+    block-size: 1px;
+  }
+
+  .minis-scene__mini {
+    position: absolute;
+    inset-inline-start: calc(var(--x) * 1%);
+    inset-block-start: calc(var(--y) * 1%);
+    z-index: 2;
+    inline-size: calc(var(--w) * 1%);
+    translate: -50% -50%;
+  }
+
+  .minis-scene__mini-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  /* The three larger minis sit in front of the stream. */
+  .minis-scene__mini--front {
+    z-index: 3;
+  }
+
+  /* "play" mode sits near the top of a page: keep it hidden until its script takes
+     over, so it never flashes in its final state first. */
+  @media (prefers-reduced-motion: no-preference) {
+    html.js:not(.motion-off) .minis-scene[data-minis-mode='play']:not(.is-ready) > * {
+      opacity: 0;
+      animation: fc-reveal-failsafe 0.01s 2.5s forwards;
+    }
+  }
+{% endstylesheet %}

@@ -1,0 +1,1008 @@
+{% comment %}
+  FitCrumble Hero
+
+  Existing cookie animations and hero functionality are preserved.
+  The cravings heading, piping bag and opened box are displayed together in the hero.
+{% endcomment %}
+
+{%- liquid
+  assign image = section.settings.image
+  assign image_mobile = section.settings.image_mobile
+  assign mobile_widths = '375,550,750,1100,1500' | split: ','
+  assign cookie = section.settings.cookie_image
+  assign cookie_size = section.settings.cookie_size
+  assign opened_box_image = section.settings.opened_box_image
+  assign piping_bag = section.settings.piping_bag_image
+  assign marquee_text = section.settings.marquee_text | default: '50% Off Limited Time .'
+-%}
+
+<div
+  class="hero full-width tone-{{ section.settings.tone }} hero--{{ section.settings.height }} hero--{{ section.settings.content_position }} hero--entrance-{{ section.settings.entrance }}{% if section.settings.show_marquee %} hero--has-marquee{% endif %}{% if section.settings.show_cookie and section.settings.show_second_cookie %} hero--cookie-pair{% endif %}{% if section.settings.show_cookie %} hero--align-cookies hero--cookie-at-{{ section.settings.cookie_position }}{% endif %}"
+  style="--hero-overlay: {{ section.settings.overlay_opacity | divided_by: 100.0 }}; --cookie-n: {{ cookie_size }};"
+  data-hero
+  {% if section.settings.animate_emphasis %}
+    data-animate-emphasis
+  {% endif %}
+  {% if section.settings.show_cookie and section.settings.cookie_scroll %}
+    data-cookie-scroll
+    {% if section.settings.kinetic_text %}
+      data-kinetic-text
+    {% endif %}
+  {% endif %}
+>
+  <div class="hero__media" data-hero-media>
+    {%- if image -%}
+      <picture>
+        {%- if image_mobile -%}
+          <source
+            media="(max-width: 749px)"
+            srcset="
+              {%- for width in mobile_widths -%}
+                {{ image_mobile | image_url: width: width }} {{ width }}w{% unless forloop.last %}, {% endunless %}
+              {%- endfor -%}
+            "
+            sizes="100vw"
+            width="{{ image_mobile.width }}"
+            height="{{ image_mobile.height }}"
+          >
+        {%- endif -%}
+
+        {{
+          image
+          | image_url: width: 3000
+          | image_tag:
+            class: 'hero__image',
+            widths: '750, 1100, 1500, 1800, 2200, 2800',
+            sizes: '100vw',
+            loading: 'eager',
+            fetchpriority: 'high',
+            alt: image.alt
+        }}
+      </picture>
+    {%- endif -%}
+  </div>
+
+  <div class="hero__overlay" aria-hidden="true"></div>
+
+  {%- if section.settings.show_marquee -%}
+    <div
+      class="hero__marquee"
+      style="--hm-bg: {{ section.settings.marquee_bg }}; --hm-text: {{ section.settings.marquee_text_color }}; --hm-speed: {{ section.settings.marquee_speed }}s;"
+    >
+      <div class="hero__marquee-track">
+        {%- for g in (1..2) -%}
+          <div class="hero__marquee-group"{% if forloop.last %} aria-hidden="true"{% endif %}>
+            {%- for k in (1..12) -%}
+              <span class="hero__marquee-item">{{ marquee_text }}</span>
+            {%- endfor -%}
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+  {%- endif -%}
+
+  {%- if section.settings.show_cookie -%}
+    {%- liquid
+      assign cookie_count = 1
+      if section.settings.show_second_cookie
+        assign cookie_count = 2
+      endif
+    -%}
+
+    {%- for i in (1..cookie_count) -%}
+      {%- liquid
+        if forloop.first
+          assign cookie_image = cookie
+          assign cookie_asset = 'cookie-design.webp'
+          assign cookie_corner = 'left'
+        else
+          assign cookie_image = section.settings.second_cookie_image
+          assign cookie_asset = 'sl-design.webp'
+          assign cookie_corner = 'right'
+        endif
+      -%}
+
+      <div
+        class="hero__cookie hero__cookie--{{ section.settings.cookie_position }} hero__cookie--{{ forloop.index }}"
+        style="--cookie-n: {{ cookie_size }};"
+        data-hero-cookie
+        data-from-corner="{{ cookie_corner }}"
+        aria-hidden="true"
+      >
+        {%- if cookie_image -%}
+          {{
+            cookie_image
+            | image_url: width: 1200
+            | image_tag:
+              class: 'hero__cookie-image',
+              widths: '300, 450, 600, 900, 1200',
+              sizes: '(min-width: 1100px) 36rem, 50vw',
+              loading: 'eager',
+              alt: ''
+          }}
+        {%- else -%}
+          <img
+            class="hero__cookie-image"
+            src="{{ cookie_asset | asset_url }}"
+            width="900"
+            height="900"
+            alt=""
+            loading="eager"
+            decoding="async"
+          >
+        {%- endif -%}
+      </div>
+    {%- endfor -%}
+  {%- endif -%}
+
+  <!-- Cravings heading, piping bag and opened box -->
+  <div class="hero__cravings">
+    <div class="hero__cravings-head">
+      <h2 class="hero__cravings-title">THE CRAVINGS<br>IS HERE</h2>
+
+      {%- if piping_bag != blank -%}
+        {{
+          piping_bag
+          | image_url: width: 400
+          | image_tag:
+            class: 'hero__piping-bag',
+            widths: '150, 250, 400',
+            sizes: '(min-width: 750px) 10rem, 5rem',
+            loading: 'eager',
+            alt: ''
+        }}
+      {%- endif -%}
+    </div>
+
+    {%- if opened_box_image != blank -%}
+      {{
+        opened_box_image
+        | image_url: width: 1800
+        | image_tag:
+          class: 'hero__opened-box',
+          widths: '400, 600, 800, 1000, 1200, 1500, 1800',
+          sizes: '(min-width: 1100px) 70vw, 92vw',
+          loading: 'eager',
+          alt: 'Opened FitCrumble cookie box'
+      }}
+    {%- endif -%}
+  </div>
+
+  <div class="hero__inner">
+    <div class="hero__content">
+      {% content_for 'blocks' %}
+    </div>
+  </div>
+</div>
+
+<script src="{{ 'hero.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+
+  html:has(.header--overlay) {
+    --hero-header-offset: 0px;
+  }
+
+  .hero {
+    --hero-min-height: calc(100vh - var(--hero-header-offset, var(--header-height)));
+    --hero-min-height: calc(100svh - var(--hero-header-offset, var(--header-height)));
+    position: relative;
+    display: grid;
+    min-block-size: var(--hero-min-height);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .hero--large {
+    --hero-min-height: 80vh;
+    --hero-min-height: 80svh;
+  }
+
+  .hero__media,
+  .hero__overlay {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .hero__media {
+    background: #ffffff;
+  }
+
+  .hero__media img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    object-position: center center;
+    transform: none;
+  }
+
+  .hero__overlay {
+    background-color: var(--color-background);
+    opacity: var(--hero-overlay);
+  }
+
+  /* Cookie styling */
+
+  .hero__cookie {
+    --cookie-size: min(calc(var(--cookie-n, 44) * 1vw), 30vh);
+    --cookie-size: min(calc(var(--cookie-n, 44) * 1vw), 30svh);
+    --cookie-end: var(--page-margin);
+    position: absolute;
+    z-index: 0;
+    inset-block-start: calc(var(--header-height) + var(--space-md));
+    inset-inline-end: var(--cookie-end);
+    inline-size: var(--cookie-size);
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+
+  .hero__cookie-image {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
+  @media (min-width: 1100px) {
+    .hero__cookie {
+      --cookie-size: min(calc(var(--cookie-n, 44) * 1vmin), 36rem);
+      --cookie-end: max(var(--page-margin), calc((100% - var(--page-width)) / 2 + var(--page-margin)));
+    }
+
+    .hero__cookie--right {
+      inset-block-start: calc(50% - var(--cookie-size) / 2 + var(--header-height) / 2);
+    }
+
+    .hero__cookie--top-right {
+      inset-block-start: calc(var(--header-height) + var(--space-xl));
+    }
+
+    .hero__cookie--bottom-right {
+      inset-block-start: auto;
+      inset-block-end: var(--space-2xl);
+    }
+  }
+
+  .hero--cookie-pair .hero__cookie {
+    --cookie-gap: max(0.75rem, calc(var(--cookie-size) * 0.08));
+    --cookie-size: min(calc(var(--cookie-n, 44) * 0.9vw), 29vh);
+    --cookie-size: min(calc(var(--cookie-n, 44) * 0.9vw), 29svh);
+  }
+
+  .hero--cookie-pair .hero__cookie--2 {
+    inset-inline-end: calc(var(--cookie-end) + var(--cookie-size) + var(--cookie-gap));
+  }
+
+  @media (min-width: 1100px) {
+    .hero--cookie-pair .hero__cookie {
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.88vmin), 22rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html.js:not(.motion-off) .hero[data-cookie-scroll] .hero__cookie:not(.is-animated) {
+      visibility: hidden;
+      animation: hero-cookie-failsafe 0s linear 0.5s forwards;
+    }
+  }
+
+  .hero__cookie.is-animated {
+    will-change: transform;
+  }
+
+  /* =====================================
+     FITCRUMBLE CRAVINGS HEADING, BAG AND BOX
+     ===================================== */
+
+  .hero__cravings {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1rem, 2.5vh, 2rem);
+    padding: calc(var(--header-height) + 1rem) var(--page-margin) 2rem;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .hero__cravings-title {
+    margin: 0;
+    max-width: 100%;
+    color: var(--c-logo);
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(2rem, 5.5vw, 5rem);
+    line-height: 1.05;
+    text-align: center;
+    text-wrap: balance;
+    animation: hero-rise 1s var(--ease-out-expo) both;
+  }
+
+  .hero__cravings-head {
+    position: relative;
+    display: inline-block;
+    margin-top: clamp(1.5rem, 4vh, 3.5rem);
+  }
+
+  .hero__piping-bag {
+    position: absolute;
+    inset-inline-start: calc(100% + 1rem);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    width: clamp(4rem, 10vw, 9rem);
+    height: auto;
+    animation: hero-rise 1.1s var(--ease-out-expo) 0.1s both;
+  }
+
+  .hero__opened-box {
+    display: block;
+    width: min(70vw, 52rem);
+    max-height: 65vh;
+    object-fit: contain;
+    object-position: center;
+    margin-inline: auto;
+    animation: hero-rise 1.1s var(--ease-out-expo) 0.15s both;
+  }
+
+  /* Laptop and smaller desktop screens */
+
+  @media (min-width: 750px) and (max-width: 1199px) {
+    .hero__cravings {
+      gap: 1rem;
+    }
+
+    .hero__opened-box {
+      width: min(75vw, 48rem);
+      max-height: 58vh;
+    }
+  }
+
+  /* Mobile screens */
+
+  @media (max-width: 749px) {
+    .hero__cravings {
+      gap: 1rem;
+      padding: calc(var(--header-height) + 1rem) 1rem 1rem;
+    }
+
+    .hero__cravings-title {
+      font-size: clamp(1.9rem, 8vw, 3rem);
+    }
+
+    .hero__piping-bag {
+      width: 3.5rem;
+      inset-inline-start: calc(100% + 0.25rem);
+    }
+
+    .hero__opened-box {
+      width: min(92vw, 34rem);
+      max-height: 50vh;
+    }
+  }
+
+  html.intro-shown .hero__cravings-title,
+  html.intro-shown .hero__piping-bag,
+  html.intro-shown .hero__opened-box {
+    animation: none;
+  }
+
+  /* Announcement marquee (inside hero) */
+
+  .hero {
+    --fc-marquee-h: 0px;
+  }
+
+  .hero--has-marquee {
+    --fc-marquee-h: 3rem;
+  }
+
+  .hero__marquee {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 6;
+    block-size: var(--fc-marquee-h);
+    display: flex;
+    align-items: center;
+    background: var(--hm-bg, #8b1f57);
+    color: var(--hm-text, #ffffff);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .hero__marquee-track {
+    display: flex;
+    inline-size: max-content;
+    animation: hero-marquee var(--hm-speed, 40s) linear infinite;
+  }
+
+  .hero__marquee-group {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .hero__marquee-item {
+    padding-inline-end: 0.6rem;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+  }
+
+  /* Push the header and hero content below the bar */
+  html:has(.hero--has-marquee) .header--overlay {
+    top: 3rem;
+  }
+
+  .hero--has-marquee .hero__cravings {
+    padding-top: calc(var(--header-height) + 1rem + var(--fc-marquee-h));
+  }
+
+  @keyframes hero-marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__marquee-track {
+      animation: none;
+    }
+  }
+
+  /* Hero content layout */
+
+  .hero__inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: var(--content-grid);
+    align-items: end;
+    padding-block: calc(var(--header-height) + var(--space-xl)) max(calc(var(--space-2xl) + 7vh), env(safe-area-inset-bottom));
+    padding-block: calc(var(--header-height) + var(--space-xl)) max(calc(var(--space-2xl) + 7svh), env(safe-area-inset-bottom));
+  }
+
+  .hero--align-cookies .hero__inner {
+    --hc: min(calc(var(--cookie-n, 44) * 1vw), 30vh);
+    --hc: min(calc(var(--cookie-n, 44) * 1vw), 30svh);
+  }
+
+  .hero--align-cookies.hero--cookie-pair .hero__inner {
+    --hc: min(calc(var(--cookie-n, 44) * 0.9vw), 29vh);
+    --hc: min(calc(var(--cookie-n, 44) * 0.9vw), 29svh);
+  }
+
+  @media (max-width: 1099px) and (orientation: portrait) {
+    .hero--align-cookies .hero__inner {
+      align-items: stretch;
+      padding-block: calc(var(--header-height) + var(--space-md) + var(--hc) + var(--space-xl))
+        max(var(--space-2xl), env(safe-area-inset-bottom));
+    }
+
+    .hero--align-cookies .hero__content {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+    }
+
+    .hero.hero--align-cookies .hero__content > * {
+      flex: 0 0 auto;
+    }
+
+    .hero.hero--align-cookies .hero__content > :is(.button, :has(> .button)) {
+      flex: 0 0 auto;
+      align-self: center;
+      margin-block: auto;
+    }
+
+    .hero--align-cookies .hero__content .button {
+      min-inline-size: min(100%, 17rem);
+      min-block-size: 3.5rem;
+      justify-content: center;
+      font-size: var(--text-lg);
+    }
+  }
+
+  @media (max-width: 1099px) and (orientation: landscape) {
+    .hero--align-cookies .hero__inner {
+      align-items: start;
+      padding-block: calc(var(--header-height) + var(--space-md)) max(var(--space-xl), env(safe-area-inset-bottom));
+    }
+
+    .hero--align-cookies .hero__content {
+      min-block-size: var(--hc);
+      align-content: center;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .hero--align-cookies.hero--cookie-at-right .hero__inner {
+      align-items: center;
+      padding-block: var(--header-height) 0;
+    }
+
+    .hero--align-cookies.hero--cookie-at-top-right .hero__inner {
+      align-items: start;
+      padding-block: calc(var(--header-height) + var(--space-xl)) var(--space-2xl);
+    }
+
+    .hero--align-cookies.hero--cookie-at-bottom-right .hero__inner {
+      align-items: end;
+      padding-block: calc(var(--header-height) + var(--space-xl)) var(--space-2xl);
+    }
+  }
+
+  .hero__content {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    min-inline-size: 0;
+    max-inline-size: 40rem;
+  }
+
+  .hero__content > :not(.button) {
+    flex: 1 0 100%;
+  }
+
+  .hero__content > .button {
+    flex: 1 1 auto;
+  }
+
+  .hero__content .heading {
+    max-inline-size: 14ch;
+  }
+
+  .hero__content .heading--display {
+    font-size: clamp(2.25rem, 1.3rem + 4vw, 5rem);
+  }
+
+  .hero__content .text {
+    max-inline-size: 36ch;
+    font-size: var(--text-md);
+  }
+
+  @media (min-width: 750px) {
+    .hero__content > .button {
+      flex: 0 0 auto;
+    }
+
+    .hero--center-start .hero__inner,
+    .hero--center .hero__inner {
+      align-items: center;
+    }
+
+    .hero--bottom-center .hero__content,
+    .hero--center .hero__content {
+      justify-self: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .hero--bottom-center .hero__content > *,
+    .hero--center .hero__content > * {
+      margin-inline: auto;
+    }
+
+    .hero--bottom-center .hero__content .text,
+    .hero--center .hero__content .text {
+      text-align: center;
+    }
+  }
+
+  /* Entrance animations */
+
+  .hero--entrance-rise .hero__content > *,
+  .hero--entrance-fade .hero__content > * {
+    animation: hero-rise 1s var(--ease-out-expo) both;
+    animation-delay: calc(0.15s + var(--hero-i, 0) * 90ms);
+  }
+
+  .hero--entrance-fade .hero__content > * {
+    animation-name: hero-fade;
+  }
+
+  .hero--entrance-rise .hero__media img,
+  .hero--entrance-fade .hero__media img {
+    animation: hero-settle 1.8s var(--ease-out-expo) both;
+  }
+
+  .hero__content > :nth-child(2) {
+    --hero-i: 1;
+  }
+
+  .hero__content > :nth-child(3) {
+    --hero-i: 2;
+  }
+
+  .hero__content > :nth-child(4) {
+    --hero-i: 3;
+  }
+
+  .hero__content > :nth-child(n + 5) {
+    --hero-i: 4;
+  }
+
+  .hero .hero__word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .hero .hero__letter {
+    display: inline-block;
+    transform-origin: 50% 100%;
+  }
+
+  .hero .hero__kword {
+    display: inline-block;
+    transform-origin: 50% 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html.js:not(.motion-off) .hero[data-kinetic-text] .hero__content :is(.heading, .text, .button) {
+      animation: none;
+    }
+
+    html.js:not(.motion-off) .hero[data-kinetic-text]:not(.is-kinetic-ready) .hero__content :is(.heading, .text, .button) {
+      visibility: hidden;
+      animation: hero-cookie-failsafe 0s linear 0.5s forwards;
+    }
+  }
+
+  html.intro-shown .hero__content > *,
+  html.intro-shown .hero__media img {
+    animation: none;
+  }
+
+  /* Keyframes */
+
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+
+  @keyframes hero-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes hero-cookie-failsafe {
+    to {
+      visibility: visible;
+    }
+  }
+
+  @keyframes hero-settle {
+    from {
+      scale: 1.08;
+    }
+  }
+      /* Mobile: cookies park small at the top, text sits at the bottom,
+     and hero.js slides the heading + box into the gap between them */
+
+  @media (max-width: 749px) {
+    .hero__opened-box {
+      mix-blend-mode: multiply;
+      max-height: 36vh;
+    }
+
+    .hero--has-marquee .hero__cravings,
+    .hero__cravings {
+      padding-bottom: 5rem;
+    }
+
+    /* Smaller cookies, parked below the announcement bar and header */
+    .hero .hero__cookie,
+    .hero--cookie-pair .hero__cookie {
+      --cookie-size: 24vw;
+      --cookie-gap: 0.5rem;
+    }
+
+    .hero--has-marquee .hero__cookie {
+      inset-block-start: calc(var(--header-height) + var(--space-md) + var(--fc-marquee-h));
+    }
+
+    /* Tighter text block so it takes less height */
+    .hero.hero--align-cookies .hero__inner {
+      z-index: 3;
+      align-items: end;
+      padding-block: 0 1.5rem;
+    }
+
+    .hero.hero--align-cookies .hero__content {
+      justify-content: center;
+      gap: 0.6rem;
+    }
+
+    .hero__content .heading--display {
+      font-size: clamp(1.6rem, 7vw, 2.1rem);
+    }
+
+    .hero__content .text {
+      font-size: 0.9rem;
+    }
+
+    .hero.hero--align-cookies .hero__content > :is(.button, :has(> .button)) {
+      align-self: center;
+      margin-block: 0;
+    }
+  }
+  
+
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.hero",
+  "tag": "section",
+  "class": "hero-section",
+  "blocks": [
+    { "type": "@theme" },
+    { "type": "@app" }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:general.media"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:labels.image"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_mobile",
+      "label": "t:labels.image_mobile",
+      "info": "t:info.image_mobile"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "t:labels.overlay_opacity",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "%",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "t:general.layout"
+    },
+    {
+      "type": "select",
+      "id": "height",
+      "label": "t:labels.height",
+      "options": [
+        { "value": "full", "label": "t:options.height.full" },
+        { "value": "large", "label": "t:options.height.large" }
+      ],
+      "default": "full"
+    },
+    {
+      "type": "select",
+      "id": "content_position",
+      "label": "t:labels.content_position",
+      "options": [
+        { "value": "bottom-start", "label": "t:options.content_position.bottom_start" },
+        { "value": "bottom-center", "label": "t:options.content_position.bottom_center" },
+        { "value": "center-start", "label": "t:options.content_position.center_start" },
+        { "value": "center", "label": "t:options.content_position.center" }
+      ],
+      "default": "bottom-start"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "white"
+    },
+    {
+      "type": "header",
+      "content": "t:general.animation"
+    },
+    {
+      "type": "select",
+      "id": "entrance",
+      "label": "t:labels.entrance",
+      "options": [
+        { "value": "rise", "label": "t:options.entrance.rise" },
+        { "value": "fade", "label": "t:options.entrance.fade" },
+        { "value": "none", "label": "t:options.entrance.none" }
+      ],
+      "default": "rise"
+    },
+    {
+      "type": "checkbox",
+      "id": "animate_emphasis",
+      "label": "t:labels.animate_emphasis",
+      "info": "t:info.animate_emphasis",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:general.cookie"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_cookie",
+      "label": "t:labels.show_cookie",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "cookie_image",
+      "label": "t:labels.cookie_image",
+      "info": "t:info.cookie_image",
+      "visible_if": "{{ section.settings.show_cookie }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_second_cookie",
+      "label": "t:labels.show_second_cookie",
+      "info": "t:info.show_second_cookie",
+      "default": true,
+      "visible_if": "{{ section.settings.show_cookie }}"
+    },
+    {
+      "type": "image_picker",
+      "id": "second_cookie_image",
+      "label": "t:labels.second_cookie_image",
+      "info": "t:info.second_cookie_image",
+      "visible_if": "{{ section.settings.show_cookie and section.settings.show_second_cookie }}"
+    },
+    {
+      "type": "select",
+      "id": "cookie_position",
+      "label": "t:labels.cookie_position",
+      "info": "t:info.cookie_position",
+      "options": [
+        { "value": "right", "label": "t:options.cookie_position.right" },
+        { "value": "top-right", "label": "t:options.cookie_position.top_right" },
+        { "value": "bottom-right", "label": "t:options.cookie_position.bottom_right" }
+      ],
+      "default": "right",
+      "visible_if": "{{ section.settings.show_cookie }}"
+    },
+    {
+      "type": "range",
+      "id": "cookie_size",
+      "label": "t:labels.cookie_size",
+      "min": 24,
+      "max": 60,
+      "step": 2,
+      "unit": "%",
+      "default": 44,
+      "visible_if": "{{ section.settings.show_cookie }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "cookie_scroll",
+      "label": "t:labels.cookie_scroll",
+      "info": "t:info.cookie_scroll",
+      "default": true,
+      "visible_if": "{{ section.settings.show_cookie }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_stage",
+      "label": "t:labels.show_stage",
+      "info": "t:info.show_stage",
+      "default": true,
+      "visible_if": "{{ section.settings.show_cookie and section.settings.cookie_scroll }}"
+    },
+    {
+      "type": "text",
+      "id": "stage_title",
+      "label": "t:labels.stage_title",
+      "default": "THE CRAVING IS HERE",
+      "visible_if": "{{ section.settings.show_cookie and section.settings.cookie_scroll and section.settings.show_stage }}"
+    },
+    {
+      "type": "image_picker",
+      "id": "opened_box_image",
+      "label": "Opened box image",
+      "info": "Upload the opened FitCrumble box image."
+    },
+    {
+      "type": "image_picker",
+      "id": "piping_bag_image",
+      "label": "Piping bag image",
+      "info": "Small piping bag illustration shown beside the heading."
+    },
+    {
+      "type": "header",
+      "content": "Announcement bar"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_marquee",
+      "label": "Show announcement bar",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "marquee_text",
+      "label": "Bar text",
+      "default": "50% Off Limited Time .",
+      "visible_if": "{{ section.settings.show_marquee }}"
+    },
+    {
+      "type": "color",
+      "id": "marquee_bg",
+      "label": "Bar background",
+      "default": "#8b1f57",
+      "visible_if": "{{ section.settings.show_marquee }}"
+    },
+    {
+      "type": "color",
+      "id": "marquee_text_color",
+      "label": "Bar text color",
+      "default": "#ffffff",
+      "visible_if": "{{ section.settings.show_marquee }}"
+    },
+    {
+      "type": "range",
+      "id": "marquee_speed",
+      "label": "Scroll duration (higher is slower)",
+      "min": 10,
+      "max": 80,
+      "step": 5,
+      "unit": "s",
+      "default": 40,
+      "visible_if": "{{ section.settings.show_marquee }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "kinetic_text",
+      "label": "t:labels.kinetic_text",
+      "info": "t:info.kinetic_text",
+      "default": true,
+      "visible_if": "{{ section.settings.show_cookie and section.settings.cookie_scroll }}"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:general.hero",
+      "blocks": [
+        {
+          "type": "heading",
+          "settings": {
+            "text": "A <em>crumble</em> fit for everyone",
+            "size": "display",
+            "tag": "h2"
+          }
+        },
+        {
+          "type": "text",
+          "settings": {
+            "text": "15g of protein, no preservatives, made by hand",
+            "text_style": "text--normal"
+          }
+        },
+        {
+          "type": "button",
+          "settings": {
+            "label": "Shop cookies",
+            "style": "primary"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

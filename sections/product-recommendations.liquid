@@ -1,0 +1,158 @@
+{% comment %}
+  Section contract.
+  "You may also like": Shopify's related products for the current product, shown
+  with the shared product cards. The first page load renders an empty shell; the
+  script in assets/product.js (loaded by the product section) fetches this section
+  again through the recommendations URL, where `recommendations` is filled in, then
+  swaps the cards in and reveals them on scroll. Hidden when Shopify has no
+  recommendations (for example in a store with very few products).
+  @example
+  <!-- templates/product.json, after "main" -->
+{% endcomment %}
+
+{%- liquid
+  assign limit = section.settings.products_to_show
+  assign columns = section.settings.columns_desktop
+  assign sizes = '(min-width: 990px) calc(100vw / ' | append: columns | append: '), 50vw'
+-%}
+
+<div
+  class="recommendations full-width tone-{{ section.settings.tone }}"
+  style="--rec-columns: {{ columns }};"
+  data-recommendations
+  data-url="{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit={{ limit }}&intent=related"
+>
+  {%- if recommendations.performed? and recommendations.products_count > 0 -%}
+    <div class="recommendations__inner">
+      {%- if section.settings.heading != blank -%}
+        <h2 class="recommendations__heading heading">{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      <ul class="recommendations__grid" role="list">
+        {%- for recommendation in recommendations.products -%}
+          {%- comment -%} The Pack of 6 bundle and products tagged "hidden" aren't sold on their own. {%- endcomment -%}
+          {%- if recommendation.id == settings.box_small_bundle.id or recommendation.tags contains 'hidden' -%}
+            {%- continue -%}
+          {%- endif -%}
+          <li class="recommendations__item">
+            {% render 'product-card', product: recommendation, sizes: sizes, show_secondary: true, show_action: true, image_fit: section.settings.image_fit %}
+          </li>
+        {%- endfor -%}
+      </ul>
+    </div>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .recommendations:has(.recommendations__inner) {
+    padding-block: var(--space-section);
+  }
+
+  .recommendations__inner {
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  .recommendations__heading {
+    font-size: var(--text-2xl);
+  }
+
+  /* On Old Rose the heading is seashell, like the home page's "Our cookies". */
+  .recommendations.tone-rose .recommendations__heading {
+    color: var(--c-seashell);
+  }
+
+  /* Each cell is a grid so its card stretches to the row height. */
+  .recommendations__item {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .recommendations__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md) var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 750px) {
+    .recommendations__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-lg) var(--space-md);
+    }
+  }
+
+  @media (min-width: 990px) {
+    .recommendations__grid {
+      grid-template-columns: repeat(var(--rec-columns, 4), minmax(0, 1fr));
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.recommendations",
+  "class": "recommendations-section",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:labels.recommendations_heading",
+      "default": "You may also like"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "label": "t:labels.products_to_show",
+      "min": 2,
+      "max": 8,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "label": "t:labels.columns_desktop",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" },
+        { "value": "rose", "label": "t:options.tone.rose" }
+      ],
+      "default": "rose"
+    },
+    {
+      "type": "select",
+      "id": "image_fit",
+      "label": "t:labels.image_fit",
+      "info": "t:info.image_fit",
+      "options": [
+        { "value": "cover", "label": "t:options.image_fit.cover" },
+        { "value": "contain", "label": "t:options.image_fit.contain" }
+      ],
+      "default": "contain"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:general.recommendations"
+    }
+  ]
+}
+{% endschema %}

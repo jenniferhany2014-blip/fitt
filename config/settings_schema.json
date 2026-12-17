@@ -1,0 +1,290 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "Fit CrumBle",
+    "theme_version": "0.1.0",
+    "theme_author": "Fit CrumBle",
+    "theme_documentation_url": "https://help.shopify.com/manual/online-store/themes",
+    "theme_support_url": "https://support.shopify.com/"
+  },
+  {
+    "name": "t:general.brand_icon",
+    "settings": [
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "t:labels.favicon",
+        "info": "t:info.favicon"
+      }
+    ]
+  },
+  {
+    "name": "t:general.colors",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:general.palette"
+      },
+      {
+        "type": "paragraph",
+        "content": "t:info.palette"
+      },
+      {
+        "type": "color",
+        "id": "color_logo",
+        "label": "t:labels.color_logo",
+        "info": "t:info.color_logo",
+        "default": "#98015E"
+      },
+      {
+        "type": "color",
+        "id": "color_white",
+        "label": "t:labels.color_white",
+        "default": "#FFFFFF"
+      },
+      {
+        "type": "color",
+        "id": "color_offwhite",
+        "label": "t:labels.color_offwhite",
+        "default": "#F9F8F4"
+      },
+      {
+        "type": "color",
+        "id": "color_text",
+        "label": "t:labels.color_text",
+        "default": "#4F90BA"
+      },
+      {
+        "type": "color",
+        "id": "color_rose",
+        "label": "t:labels.color_rose",
+        "default": "#E19AA6"
+      },
+      {
+        "type": "color",
+        "id": "color_seashell",
+        "label": "t:labels.color_seashell",
+        "default": "#FAF0EA"
+      },
+      {
+        "type": "color",
+        "id": "color_sky",
+        "label": "t:labels.color_sky",
+        "default": "#82B0CE"
+      },
+      {
+        "type": "range",
+        "id": "input_corner_radius",
+        "min": 0,
+        "max": 10,
+        "step": 1,
+        "unit": "px",
+        "label": "t:labels.input_corner_radius",
+        "default": 4
+      }
+    ]
+  },
+  {
+    "name": "t:general.typography",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:general.brand_fonts"
+      },
+      {
+        "type": "checkbox",
+        "id": "use_brand_fonts",
+        "label": "t:labels.use_brand_fonts",
+        "info": "t:info.use_brand_fonts",
+        "default": true
+      },
+      {
+        "type": "header",
+        "content": "t:general.fallback_fonts"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_heading_font",
+        "default": "work_sans_n5",
+        "label": "t:labels.heading_font"
+      },
+      {
+        "type": "font_picker",
+        "id": "type_primary_font",
+        "default": "work_sans_n4",
+        "label": "t:labels.body_font"
+      }
+    ]
+  },
+  {
+    "name": "t:general.layout",
+    "settings": [
+      {
+        "type": "select",
+        "id": "max_page_width",
+        "label": "t:labels.page_width",
+        "options": [
+          {
+            "value": "90rem",
+            "label": "t:options.page_width.narrow"
+          },
+          {
+            "value": "110rem",
+            "label": "t:options.page_width.wide"
+          }
+        ],
+        "default": "90rem"
+      },
+      {
+        "type": "range",
+        "id": "min_page_margin",
+        "min": 10,
+        "max": 100,
+        "step": 1,
+        "unit": "px",
+        "label": "t:labels.page_margin",
+        "default": 20
+      }
+    ]
+  },
+  {
+    "name": "t:general.animations",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "t:info.animations"
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_smooth_scroll",
+        "label": "t:labels.enable_smooth_scroll",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_page_transitions",
+        "label": "t:labels.enable_page_transitions",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "enable_section_transitions",
+        "label": "t:labels.enable_section_transitions",
+        "info": "t:info.enable_section_transitions",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "t:general.cart_box",
+    "settings": [
+      {
+        "type": "header",
+        "content": "t:general.cart"
+      },
+      {
+        "type": "number",
+        "id": "cart_free_shipping_threshold",
+        "label": "t:labels.cart_free_shipping_threshold",
+        "info": "t:info.cart_free_shipping_threshold",
+        "default": 0
+      },
+      {
+        "type": "number",
+        "id": "cart_minimum_order",
+        "label": "t:labels.cart_minimum_order",
+        "info": "t:info.cart_minimum_order",
+        "default": 300
+      },
+      {
+        "type": "header",
+        "content": "t:general.payment_delivery"
+      },
+      {
+        "type": "page",
+        "id": "payment_page",
+        "label": "t:labels.payment_page",
+        "info": "t:info.payment_page"
+      },
+      {
+        "type": "text",
+        "id": "cart_payment_note",
+        "label": "t:labels.cart_payment_note",
+        "default": "Pay with InstaPay on delivery"
+      },
+      {
+        "type": "textarea",
+        "id": "cart_delivery_note",
+        "label": "t:labels.cart_delivery_note",
+        "info": "t:info.cart_delivery_note",
+        "default": "We deliver to New Cairo, Nasr City, Heliopolis and Sheikh Zayed."
+      },
+      {
+        "type": "header",
+        "content": "t:general.box_builder"
+      },
+      {
+        "type": "paragraph",
+        "content": "t:info.box_builder"
+      },
+      {
+        "type": "collection",
+        "id": "box_collection",
+        "label": "t:labels.box_collection",
+        "info": "t:info.box_collection"
+      },
+      {
+        "type": "page",
+        "id": "box_page",
+        "label": "t:labels.box_page",
+        "info": "t:info.box_page"
+      },
+      {
+        "type": "number",
+        "id": "box_small_size",
+        "label": "t:labels.box_small_size",
+        "default": 6
+      },
+      {
+        "type": "number",
+        "id": "box_small_price",
+        "label": "t:labels.box_small_price",
+        "info": "t:info.box_price",
+        "default": 530
+      },
+      {
+        "type": "product",
+        "id": "box_small_bundle",
+        "label": "t:labels.box_small_bundle",
+        "info": "t:info.box_small_bundle"
+      },
+      {
+        "type": "number",
+        "id": "box_small_max_per_flavor",
+        "label": "t:labels.box_small_max_per_flavor",
+        "info": "t:info.box_max_per_flavor",
+        "default": 2
+      },
+      {
+        "type": "number",
+        "id": "box_large_size",
+        "label": "t:labels.box_large_size",
+        "default": 12
+      },
+      {
+        "type": "number",
+        "id": "box_large_price",
+        "label": "t:labels.box_large_price",
+        "info": "t:info.box_price",
+        "default": 1020
+      },
+      {
+        "type": "number",
+        "id": "box_large_max_per_flavor",
+        "label": "t:labels.box_large_max_per_flavor",
+        "info": "t:info.box_max_per_flavor",
+        "default": 0
+      }
+    ]
+  }
+]

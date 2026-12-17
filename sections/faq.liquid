@@ -1,0 +1,424 @@
+{% comment %}
+  Section contract.
+  FAQ: a heading, intro and optional button on one side (sticky on desktop) and the
+  questions on the other (question blocks). Each question is a native <details>, so
+  it opens and closes without JavaScript; "Open one answer at a time" groups them
+  with the details name attribute. The answer slides open where the browser supports
+  animating to auto height, and fades in everywhere else. assets/faq.js reveals the
+  parts on scroll (off for reduced motion), opens the selected question in the theme
+  editor, and refreshes scroll positions when an answer changes the page height.
+  Cards are white on Seashell and Off-white tones and seashell on White.
+  @example
+  <!-- templates/page.contact.json → "faq": { "type": "faq" }; or Add section → FAQ -->
+{% endcomment %}
+
+{%- liquid
+  assign group_name = 'faq-' | append: section.id
+  assign has_button = false
+  if section.settings.button_label != blank and section.settings.button_link != blank
+    assign has_button = true
+  endif
+-%}
+
+<div
+  class="faq full-width tone-{{ section.settings.tone }}"
+  data-faq
+  {% if section.settings.animate %}
+    data-animate-faq
+  {% endif %}
+>
+  <div class="faq__inner">
+    <div class="faq__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="faq__eyebrow" data-faq-reveal>{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h2 class="faq__heading heading" data-faq-reveal>{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="faq__text rte" data-faq-reveal>{{ section.settings.text }}</div>
+      {%- endif -%}
+      {%- if has_button -%}
+        <a class="button faq__button" href="{{ section.settings.button_link }}" data-faq-reveal>
+          <span>{{ section.settings.button_label | escape }}</span>
+          {%- render 'contact-icon', name: 'arrow' -%}
+        </a>
+      {%- endif -%}
+    </div>
+
+    <div class="faq__list">
+      {%- for block in section.blocks -%}
+        {%- if block.settings.question != blank -%}
+          <details
+            class="faq__item"
+            {% if section.settings.exclusive %}
+              name="{{ group_name }}"
+            {% endif %}
+            {% if section.settings.open_first and forloop.first %}
+              open
+            {% endif %}
+            data-faq-item
+            {{ block.shopify_attributes }}
+          >
+            <summary class="faq__question">
+              <span class="faq__question-text">{{ block.settings.question | escape }}</span>
+              <span class="faq__toggle" aria-hidden="true"></span>
+            </summary>
+            {%- if block.settings.answer != blank -%}
+              <div class="faq__answer rte">{{ block.settings.answer }}</div>
+            {%- endif -%}
+          </details>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+  </div>
+</div>
+
+<script src="{{ 'faq.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  /*
+   * FAQ: questions in rounded cards. The round Old Rose toggle turns its plus into a
+   * cross and fills when the answer is open; the open card gets an Old Rose outline.
+   */
+  .faq {
+    --faq-card: var(--c-white);
+    padding-block: var(--space-section);
+  }
+
+  .faq.tone-white {
+    --faq-card: var(--c-seashell);
+  }
+
+  .faq__inner {
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  .faq__head {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+  }
+
+  .faq__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .faq__eyebrow::before {
+    content: '';
+    inline-size: 2rem;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  .faq__heading {
+    font-size: var(--text-2xl);
+  }
+
+  .faq__heading em {
+    font-style: normal;
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    background-size: 100% 0.12em;
+  }
+
+  .faq__text {
+    max-inline-size: 30rem;
+    font-size: var(--text-lg);
+  }
+
+  .faq__button {
+    margin-block-start: var(--space-xs);
+  }
+
+  .faq__button .contact-icon {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    transition: translate var(--duration-base) var(--ease-bounce);
+  }
+
+  @media (hover: hover) {
+    .faq__button:hover .contact-icon {
+      translate: 0.25rem 0;
+    }
+  }
+
+  .faq__list {
+    display: grid;
+    align-content: start;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+  }
+
+  .faq__item {
+    border: 2px solid transparent;
+    border-radius: 1.25rem;
+    background-color: var(--faq-card);
+    color: var(--c-text);
+    transition: border-color var(--duration-base) ease;
+  }
+
+  .faq__item[open] {
+    border-color: var(--c-rose);
+  }
+
+  .faq__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    border-radius: 1.1rem;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    /* Margin has a small x-height, so questions run a size up from body text. */
+    font-size: clamp(1.3rem, 1.1rem + 0.6vw, 1.6rem);
+    line-height: 1.15;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .faq__question::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq__question-text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .faq__toggle {
+    position: relative;
+    flex: none;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border: 2px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    transition:
+      background-color var(--duration-base) ease,
+      rotate var(--duration-base) var(--ease-bounce);
+  }
+
+  .faq__toggle::before,
+  .faq__toggle::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    inline-size: 0.85rem;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+    translate: -50% -50%;
+    transition: background-color var(--duration-base) ease;
+  }
+
+  .faq__toggle::after {
+    rotate: 90deg;
+  }
+
+  .faq__item[open] .faq__toggle {
+    background-color: var(--c-rose);
+    rotate: 135deg;
+  }
+
+  .faq__item[open] .faq__toggle::before,
+  .faq__item[open] .faq__toggle::after {
+    background-color: var(--c-white);
+  }
+
+  @media (hover: hover) {
+    .faq__item:not([open]):hover {
+      border-color: color-mix(in srgb, var(--c-rose) 55%, transparent);
+    }
+
+    .faq__item:not([open]):hover .faq__toggle {
+      rotate: 90deg;
+    }
+  }
+
+  .faq__answer {
+    padding: 0 var(--space-lg) var(--space-lg);
+  }
+
+  .faq__item[open] .faq__answer {
+    animation: faq-answer-in var(--duration-slow) var(--ease-out-expo);
+  }
+
+  @keyframes faq-answer-in {
+    from {
+      opacity: 0;
+      translate: 0 -0.5rem;
+    }
+  }
+
+  /* Where supported, the answer also slides open to its height. */
+  @supports (interpolate-size: allow-keywords) {
+    .faq__item {
+      interpolate-size: allow-keywords;
+    }
+
+    .faq__item::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size var(--duration-base) var(--ease-out-expo),
+        content-visibility var(--duration-base) allow-discrete;
+    }
+
+    .faq__item[open]::details-content {
+      block-size: auto;
+    }
+  }
+
+  @media (min-width: 990px) {
+    .faq__inner {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: var(--space-xl) clamp(2rem, 5vw, 6rem);
+    }
+
+    .faq__head {
+      position: sticky;
+      inset-block-start: calc(var(--header-height) + var(--space-lg));
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.faq",
+  "tag": "section",
+  "class": "faq-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "t:labels.eyebrow",
+      "default": "Good to know"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:labels.heading",
+      "default": "Questions, <em>answered</em>"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:labels.text",
+      "default": "<p>Still have a question? Message us anytime. We’re happy to help.</p>"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:labels.button_label"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "t:labels.link"
+    },
+    {
+      "type": "header",
+      "content": "t:general.layout"
+    },
+    {
+      "type": "checkbox",
+      "id": "exclusive",
+      "label": "t:labels.faq_exclusive",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "open_first",
+      "label": "t:labels.faq_open_first",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "white"
+    },
+    {
+      "type": "header",
+      "content": "t:general.animation"
+    },
+    {
+      "type": "checkbox",
+      "id": "animate",
+      "label": "t:labels.animate_contact",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "question",
+      "name": "t:general.faq_question",
+      "settings": [
+        {
+          "type": "text",
+          "id": "question",
+          "label": "t:labels.question"
+        },
+        {
+          "type": "richtext",
+          "id": "answer",
+          "label": "t:labels.answer"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:general.faq",
+      "blocks": [
+        {
+          "type": "question",
+          "settings": {
+            "question": "Where do you deliver?",
+            "answer": "<p>New Cairo, Nasr City, Heliopolis and Sheikh Zayed. You choose your area at checkout, where you also see the delivery fee.</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "How do I pay?",
+            "answer": "<p>With InstaPay on delivery. When the courier arrives, you send the order total with InstaPay, and the courier confirms it before handing over your cookies.</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Is there a minimum order?",
+            "answer": "<p>Yes, 300 LE in cookies. Delivery isn’t included in the minimum.</p>"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

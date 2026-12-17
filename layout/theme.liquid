@@ -1,0 +1,153 @@
+<!doctype html>
+<html
+  class="no-js"
+  lang="{{ request.locale.iso_code }}"
+  {% if request.design_mode %}
+    data-design-mode
+  {% endif %}
+  {% if settings.enable_smooth_scroll %}
+    data-smooth-scroll
+  {% endif %}
+  {% if settings.enable_section_transitions %}
+    data-section-transitions
+  {% endif %}
+>
+  <head>
+    <script>
+      document.documentElement.classList.replace('no-js', 'js');
+      window.FC = window.FC || {};
+      window.FC.moneyFormat = {{ shop.money_format | json }};
+      window.FC.routes = {
+        root: {{ routes.root_url | json }},
+        cart: {{ routes.cart_url | json }},
+        cartAdd: {{ routes.cart_add_url | json }},
+        cartChange: {{ routes.cart_change_url | json }},
+        cartUpdate: {{ routes.cart_update_url | json }}
+      };
+    </script>
+
+    {% # Charset, viewport, social, title (charset must come first) %}
+    {% render 'meta-tags' %}
+
+    {%- comment -%} Browser tab / home-screen icon: Theme settings → Browser tab icon. {%- endcomment -%}
+    {%- if settings.favicon != blank -%}
+      <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 96, height: 96, crop: 'center' }}">
+      <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180, height: 180, crop: 'center' }}">
+    {%- endif -%}
+
+    {%- comment -%}
+      Intro loader (sections/intro-loader.liquid, home page): decide before the first
+      paint whether this view shows it. Until the overlay is on screen the page stays
+      hidden on the overlay's color (critical.css), so the header can't flash first.
+      The 3.7 s timer releases everything if intro-loader.js never takes control.
+    {%- endcomment -%}
+    {%- liquid
+      assign intro_frequency = 'off'
+      assign intro_tone = 'offwhite'
+      if content_for_layout contains 'data-intro-frequency="'
+        assign intro_frequency = content_for_layout | split: 'data-intro-frequency="' | last | split: '"' | first
+        assign intro_tone = content_for_layout | split: 'data-intro-tone="' | last | split: '"' | first
+      endif
+    -%}
+    {%- if intro_frequency != 'off' -%}
+      <script>
+        (function () {
+          var root = document.documentElement;
+          var frequency = {{ intro_frequency | json }};
+          var skip = root.hasAttribute('data-design-mode');
+          try {
+            if (frequency === 'session' && sessionStorage.getItem('fc-intro-seen') === '1') skip = true;
+          } catch (error) {}
+          root.classList.add(skip ? 'intro-skip' : 'intro-active');
+          if (!skip) {
+            // Stays for the whole view: the hero skips its own entrance, so the intro
+            // fading away is the only reveal (no second "load").
+            root.classList.add('intro-shown');
+            root.style.setProperty('--intro-background', 'var(--c-' + {{ intro_tone | json }} + ')');
+            setTimeout(function () {
+              var intro = document.querySelector('[data-intro]');
+              if (!intro || !intro.classList.contains('is-controlled')) root.classList.remove('intro-active');
+            }, 3700);
+          }
+        })();
+      </script>
+    {%- endif -%}
+
+    {% # Inlined design tokens + font faces %}
+    {% render 'css-variables' %}
+
+    {% comment %}
+      Font preloading: brand fonts are tiny self-hosted files used above the fold
+      (intro wordmark, hero headline), so both are preloaded. Picker fonts only
+      preload when brand fonts are off.
+    {% endcomment %}
+    {% if settings.use_brand_fonts %}
+      {{ 'font-margin-demo.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+      {{ 'font-genty-sans.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+    {% else %}
+      {% unless settings.type_heading_font.system? and settings.type_primary_font.system? %}
+        <link rel="preconnect" href="https://fonts.shopifycdn.com" crossorigin>
+      {% endunless %}
+      {% unless settings.type_heading_font.system? %}
+        {{ settings.type_heading_font | font_url | preload_tag: as: 'font', crossorigin: 'anonymous' }}
+      {% endunless %}
+    {% endif %}
+
+    {% # Load and preload the critical CSS %}
+    {{ 'critical.css' | asset_url | stylesheet_tag: preload: true }}
+
+    {% comment %}
+      Motion stack. Deferred scripts run in document order after parsing, so the
+      libraries are ready before motion.js and before section scripts in <body>.
+    {% endcomment %}
+    <script src="{{ 'vendor-gsap.min.js' | asset_url }}" defer></script>
+    <script src="{{ 'vendor-scrolltrigger.min.js' | asset_url }}" defer></script>
+    {% if settings.enable_smooth_scroll %}
+      <script src="{{ 'vendor-lenis.min.js' | asset_url }}" defer></script>
+    {% endif %}
+    <script src="{{ 'motion.js' | asset_url }}" defer></script>
+    <script src="{{ 'cart.js' | asset_url }}" defer></script>
+    {% if settings.enable_section_transitions %}
+      <script src="{{ 'section-transitions.js' | asset_url }}" defer></script>
+    {% endif %}
+
+    {% comment %}
+      Prefetch same-site pages on hover so View Transitions feel instant. Cart,
+      checkout and account are excluded; disabled inside the theme editor.
+    {% endcomment %}
+    {% unless request.design_mode %}
+      <script type="speculationrules">
+        {
+          "prefetch": [
+            {
+              "where": {
+                "and": [
+                  { "href_matches": "/*" },
+                  { "not": { "href_matches": ["{{ routes.cart_url }}*", "/checkout*", "/account*"] } },
+                  { "not": { "selector_matches": "[data-no-prefetch], [target=_blank]" } }
+                ]
+              },
+              "eagerness": "moderate"
+            }
+          ]
+        }
+      </script>
+    {% endunless %}
+
+    {{ content_for_header }}
+  </head>
+
+  <body>
+    <a class="skip-link" href="#MainContent">{{ 'accessibility.skip_to_content' | t }}</a>
+
+    {% sections 'header-group' %}
+
+    <main id="MainContent" tabindex="-1">
+      {{ content_for_layout }}
+    </main>
+
+    {% sections 'footer-group' %}
+
+    {% section 'cart-drawer' %}
+  </body>
+</html>

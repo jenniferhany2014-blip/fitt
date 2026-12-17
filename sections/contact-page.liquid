@@ -1,0 +1,944 @@
+{% comment %}
+  Section contract.
+  Contact page (templates/page.contact.json, on the "Contact" page). The page heading
+  (h1) and intro text come first. Below them is a row of contact
+  cards (channel blocks: WhatsApp, phone, email, Instagram, Facebook, TikTok or any
+  link). WhatsApp, phone and email build their own links; an empty email or phone falls
+  back to Settings → General. Then comes the contact form card (snippets/contact-form,
+  Shopify's {% form 'contact' %}, works without JavaScript) beside the info cards
+  (info blocks: delivery, gifts, opening hours…). On the store, blocks with nothing to
+  link or say are hidden; in the theme editor they show as dashed placeholders.
+  assets/contact-page.js plays the entrance (heading words rise, cards pop in, the form
+  lifts in). It is off for reduced motion, and a CSS failsafe shows everything if the
+  script never runs. (No Cookie Minis scene here: its images slowed the page opening.)
+  @example
+  <!-- templates/page.contact.json → "main": { "type": "contact-page" } -->
+{% endcomment %}
+
+{%- liquid
+  assign channel_blocks = section.blocks | where: 'type', 'channel'
+  assign info_blocks = section.blocks | where: 'type', 'info'
+  assign form_id = 'ContactForm-' | append: section.id
+-%}
+
+{%- capture channels_markup -%}
+  {%- for block in channel_blocks -%}
+    {%- liquid
+      assign kind = block.settings.kind
+      assign value = block.settings.value | strip
+      assign href = ''
+      assign external = false
+      assign icon = kind
+
+      case kind
+        when 'email'
+          if value == blank
+            assign value = shop.email
+          endif
+          if value != blank
+            assign href = 'mailto:' | append: value
+          endif
+        when 'phone'
+          if value == blank
+            assign value = shop.phone
+          endif
+          assign digits = value | remove: ' ' | remove: '-' | remove: '(' | remove: ')'
+          if digits != blank
+            assign href = 'tel:' | append: digits
+          endif
+        when 'whatsapp'
+          assign digits = value | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')'
+          if digits != blank
+            assign href = 'https://wa.me/' | append: digits
+            if block.settings.message != blank
+              assign message = block.settings.message | url_encode | replace: '+', '%20'
+              assign href = href | append: '?text=' | append: message
+            endif
+            assign external = true
+          endif
+        when 'link'
+          assign href = block.settings.link
+          assign icon = 'chat'
+        else
+          assign href = block.settings.link
+          assign external = true
+      endcase
+
+      assign title = block.settings.title
+      if title == blank
+        assign title_key = 'contact.channel.' | append: kind
+        assign title = title_key | t
+      endif
+    -%}
+
+    {%- if href != blank -%}
+      <li class="cpage__channel-item" {{ block.shopify_attributes }}>
+        <a
+          class="cpage__channel{% if block.settings.badge != blank %} cpage__channel--featured{% endif %}"
+          href="{{ href }}"
+          {% if external %}
+            target="_blank" rel="noopener"
+          {% endif %}
+          data-cpage-channel
+        >
+          <span class="cpage__icon" aria-hidden="true">{% render 'contact-icon', name: icon %}</span>
+          <span class="cpage__channel-body">
+            {%- if block.settings.badge != blank -%}
+              <span class="cpage__badge">{{ block.settings.badge | escape }}</span>
+            {%- endif -%}
+            <span class="cpage__channel-title heading">{{ title | escape }}</span>
+            {%- if value != blank -%}
+              <span
+                class="cpage__channel-value"
+                {% if kind == 'phone' or kind == 'whatsapp' %}
+                  dir="ltr"
+                {% endif %}
+              >
+                {{- value | escape -}}
+              </span>
+            {%- endif -%}
+            {%- if block.settings.note != blank -%}
+              <span class="cpage__channel-note">{{ block.settings.note | escape }}</span>
+            {%- endif -%}
+            {%- if external -%}
+              <span class="visually-hidden">{{ 'contact.new_window' | t }}</span>
+            {%- endif -%}
+          </span>
+          <span class="cpage__arrow{% if external %} cpage__arrow--external{% endif %}" aria-hidden="true">
+            {%- render 'contact-icon', name: 'arrow' -%}
+          </span>
+        </a>
+      </li>
+    {%- elsif request.design_mode -%}
+      <li class="cpage__channel-item" {{ block.shopify_attributes }}>
+        <div class="cpage__channel cpage__channel--placeholder">
+          <span class="cpage__icon" aria-hidden="true">{% render 'contact-icon', name: icon %}</span>
+          <span class="cpage__channel-body">
+            <span class="cpage__channel-title heading">{{ title | escape }}</span>
+            <span class="cpage__channel-note">{{ 'contact.placeholder_channel' | t }}</span>
+          </span>
+        </div>
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- capture info_markup -%}
+  {%- for block in info_blocks -%}
+    {%- liquid
+      assign info_icon = block.settings.icon
+      assign has_link = false
+      if block.settings.link_label != blank and block.settings.link != blank
+        assign has_link = true
+      endif
+    -%}
+    {%- if block.settings.text != blank or has_link -%}
+      <li
+        class="cpage__info{% if info_icon == 'none' %} cpage__info--no-icon{% endif %}"
+        data-cpage-info
+        {{ block.shopify_attributes }}
+      >
+        {%- if info_icon != 'none' -%}
+          <span class="cpage__info-icon" aria-hidden="true">{% render 'contact-icon', name: info_icon %}</span>
+        {%- endif -%}
+        <div class="cpage__info-body">
+          {%- if block.settings.title != blank -%}
+            <h2 class="cpage__info-title">{{ block.settings.title | escape }}</h2>
+          {%- endif -%}
+          {%- if block.settings.text != blank -%}
+            <div class="cpage__info-text rte">{{ block.settings.text }}</div>
+          {%- endif -%}
+          {%- if has_link -%}
+            {%- comment -%} Links to other websites (e.g. a Google Form) open in a new tab. {%- endcomment -%}
+            {%- assign external = false -%}
+            {%- if block.settings.link contains 'http' -%}
+              {%- assign external = true -%}
+            {%- endif -%}
+            <a
+              class="cpage__info-link"
+              href="{{ block.settings.link }}"
+              {% if external %}
+                target="_blank" rel="noopener"
+              {% endif %}
+            >
+              <span>{{ block.settings.link_label | escape }}</span>
+              {%- if external -%}
+                <span class="visually-hidden">{{ 'contact.new_window' | t }}</span>
+              {%- endif -%}
+              {%- render 'contact-icon', name: 'arrow' -%}
+            </a>
+          {%- endif -%}
+        </div>
+      </li>
+    {%- elsif request.design_mode -%}
+      <li class="cpage__info cpage__info--placeholder" {{ block.shopify_attributes }}>
+        {%- if info_icon != 'none' -%}
+          <span class="cpage__info-icon" aria-hidden="true">{% render 'contact-icon', name: info_icon %}</span>
+        {%- endif -%}
+        <div class="cpage__info-body">
+          {%- if block.settings.title != blank -%}
+            <p class="cpage__info-title">{{ block.settings.title | escape }}</p>
+          {%- endif -%}
+          <p class="cpage__info-text">{{ 'contact.placeholder_info' | t }}</p>
+        </div>
+      </li>
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign has_channels = false
+  if channels_markup != blank
+    assign has_channels = true
+  endif
+  assign has_info = false
+  if info_markup != blank
+    assign has_info = true
+  endif
+  assign has_page_content = false
+  if section.settings.show_page_content and page.content != blank
+    assign has_page_content = true
+  endif
+
+  assign modifiers = ''
+  unless section.settings.show_form
+    assign modifiers = modifiers | append: ' cpage--no-form'
+  endunless
+  unless has_info
+    assign modifiers = modifiers | append: ' cpage--no-info'
+  endunless
+-%}
+
+<div
+  class="cpage full-width tone-{{ section.settings.tone }}{{ modifiers }}"
+  data-contact-page
+  {% if section.settings.animate %}
+    data-animate-page
+  {% endif %}
+>
+  <div class="cpage__inner">
+    <div class="cpage__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="cpage__eyebrow" data-cpage-fade>{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h1 class="cpage__heading heading" data-cpage-heading>
+        {%- if section.settings.heading != blank -%}
+          {{ section.settings.heading }}
+        {%- else -%}
+          {{ page.title | escape }}
+        {%- endif -%}
+      </h1>
+      {%- if section.settings.text != blank -%}
+        <div class="cpage__text rte" data-cpage-fade>{{ section.settings.text }}</div>
+      {%- endif -%}
+      {%- if has_page_content -%}
+        <div class="cpage__content rte" data-cpage-fade>{{ page.content }}</div>
+      {%- endif -%}
+    </div>
+
+    {%- if has_channels -%}
+      <ul class="cpage__channels" role="list" aria-label="{{ 'contact.channels' | t }}">
+        {{ channels_markup }}
+      </ul>
+    {%- endif -%}
+
+    {%- if section.settings.show_form -%}
+      <div class="cpage__card" data-cpage-card>
+        {%- if section.settings.form_heading != blank -%}
+          <h2 class="cpage__card-heading heading" data-contact-field>{{ section.settings.form_heading | escape }}</h2>
+        {%- endif -%}
+        {%- if section.settings.form_text != blank -%}
+          <p class="cpage__card-text" data-contact-field>{{ section.settings.form_text | escape }}</p>
+        {%- endif -%}
+        {% render 'contact-form',
+          form_id: form_id,
+          topics: section.settings.topics,
+          success_text: section.settings.success_text
+        %}
+      </div>
+    {%- endif -%}
+
+    {%- if has_info -%}
+      <ul class="cpage__aside" role="list">
+        {{ info_markup }}
+      </ul>
+    {%- endif -%}
+  </div>
+</div>
+
+<script src="{{ 'contact-page.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  /*
+   * Contact page. Phones: heading, contact cards, the form, the info cards.
+   * Desktop (12-column grid): the heading (8 columns), the contact cards
+   * in a row, then the form (7 columns) beside the sticky info cards (5 columns).
+   * Cards are white on the section tone. Icons sit in Old Rose outlined circles that
+   * fill from the bottom on hover, the same motion as the header menu button.
+   */
+  .cpage {
+    position: relative;
+    overflow: clip;
+    padding-block: var(--space-xl) var(--space-section);
+  }
+
+  .cpage__inner {
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  /* Entrance hold: contact-page.js takes over (or the failsafe shows it all). */
+  @media (prefers-reduced-motion: no-preference) {
+    html.js:not(.motion-off)
+      .cpage[data-animate-page]:not(.is-ready)
+      :is([data-cpage-fade], [data-cpage-heading], [data-cpage-channel], [data-cpage-card], [data-cpage-info]) {
+      opacity: 0;
+      animation: fc-reveal-failsafe 0.01s 2.5s forwards;
+    }
+  }
+
+  /* Heading */
+  .cpage__head {
+    display: grid;
+    align-content: start;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+  }
+
+  .cpage__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .cpage__eyebrow::before {
+    content: '';
+    inline-size: 2rem;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  .cpage__heading {
+    font-size: clamp(2.6rem, 1.5rem + 4.6vw, 5.25rem);
+    line-height: 0.98;
+  }
+
+  /* Italic words get an Old Rose underline that draws in once the heading lands. */
+  .cpage__heading em {
+    font-style: normal;
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    background-size: 100% 0.12em;
+    transition: background-size var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .cpage.is-armed:not(.is-revealed) .cpage__heading em {
+    background-size: 0% 0.12em;
+  }
+
+  .cpage__text {
+    max-inline-size: 36rem;
+    font-size: var(--text-lg);
+  }
+
+  .cpage__content {
+    max-inline-size: 40rem;
+  }
+
+  /* Contact cards: rows on phones, tiles from 600px. */
+  .cpage__channels {
+    display: grid;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cpage__channel-item {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .cpage__channel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'icon body arrow';
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    padding: var(--space-md);
+    border: 2px solid transparent;
+    border-radius: 1.5rem;
+    background-color: var(--c-white);
+    color: var(--c-text);
+    text-decoration: none;
+    transition:
+      border-color var(--duration-base) ease,
+      translate var(--duration-base) var(--ease-out-expo);
+  }
+
+  .cpage__channel--featured {
+    border-color: var(--c-rose);
+  }
+
+  /* Small phones: smaller icon circles leave more room for long email addresses. */
+  @media (max-width: 599px) {
+    .cpage__channel {
+      gap: var(--space-xs) var(--space-sm);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm);
+    }
+
+    .cpage__channel .cpage__icon {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    .cpage__channel .cpage__arrow {
+      inline-size: 2.25rem;
+      block-size: 2.25rem;
+    }
+  }
+
+  .cpage__channel--placeholder {
+    border: 2px dashed color-mix(in srgb, var(--c-rose) 70%, transparent);
+    background-color: transparent;
+  }
+
+  .cpage__icon {
+    grid-area: icon;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+    border: 2px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    color: var(--c-rose);
+    transition: color var(--duration-base) var(--ease-out-expo);
+  }
+
+  .cpage__icon .contact-icon {
+    inline-size: 1.4rem;
+    block-size: 1.4rem;
+  }
+
+  .cpage__icon::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -50%;
+    inset-block-start: 0;
+    z-index: -1;
+    inline-size: 200%;
+    aspect-ratio: 1;
+    border-radius: 42%;
+    background-color: var(--c-rose);
+    translate: 0 100%;
+    transition:
+      translate var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .cpage__channel-body {
+    grid-area: body;
+    display: grid;
+    justify-items: start;
+    gap: 0.2rem;
+    min-inline-size: 0;
+  }
+
+  .cpage__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    margin-block-end: 0.2rem;
+    padding: 0.2em 0.75em;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .cpage__badge::before {
+    content: '';
+    inline-size: 0.45em;
+    block-size: 0.45em;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  /* Margin has a small x-height, so its titles run a size up from body text. */
+  .cpage__channel-title {
+    font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.9rem);
+    line-height: 1.1;
+  }
+
+  .cpage__channel-value {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .cpage__channel-note {
+    font-size: var(--text-sm);
+  }
+
+  .cpage__arrow {
+    grid-area: arrow;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+    color: var(--c-text);
+    transition:
+      background-color var(--duration-base) ease,
+      color var(--duration-base) ease;
+  }
+
+  .cpage__arrow .contact-icon {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    transition: translate var(--duration-base) var(--ease-bounce);
+  }
+
+  .cpage__arrow--external .contact-icon {
+    rotate: -45deg;
+  }
+
+  .cpage__channel:focus-visible {
+    border-color: var(--c-rose);
+  }
+
+  .cpage__channel:focus-visible .cpage__icon {
+    color: var(--c-white);
+  }
+
+  .cpage__channel:focus-visible .cpage__icon::before {
+    translate: 0 -25%;
+    rotate: 90deg;
+  }
+
+  .cpage__channel:focus-visible .cpage__arrow {
+    background-color: var(--c-text);
+    color: var(--c-white);
+  }
+
+  @media (hover: hover) {
+    a.cpage__channel:hover {
+      border-color: var(--c-rose);
+      translate: 0 -4px;
+    }
+
+    a.cpage__channel:hover .cpage__icon {
+      color: var(--c-white);
+    }
+
+    a.cpage__channel:hover .cpage__icon::before {
+      translate: 0 -25%;
+      rotate: 90deg;
+    }
+
+    a.cpage__channel:hover .cpage__arrow {
+      background-color: var(--c-text);
+      color: var(--c-white);
+    }
+
+    a.cpage__channel:hover .cpage__arrow .contact-icon {
+      translate: 0.2rem 0;
+    }
+
+    a.cpage__channel:hover .cpage__arrow--external .contact-icon {
+      translate: 0.15rem -0.15rem;
+    }
+  }
+
+  /* Tiles share the row; a lone card stops at a tile's width. */
+  @media (min-width: 600px) {
+    .cpage__channels {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .cpage__channel-item {
+      flex: 1 1 15rem;
+    }
+
+    .cpage__channel-item:only-child {
+      max-inline-size: 24rem;
+    }
+
+    .cpage__channel {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'icon arrow'
+        'body body';
+      align-items: start;
+      align-content: space-between;
+      row-gap: var(--space-xl);
+      padding: var(--space-lg);
+    }
+  }
+
+  /* Form card */
+  .cpage__card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+    padding: clamp(1.25rem, 0.8rem + 2.2vw, 2.75rem);
+    border-radius: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+    background-color: var(--c-white);
+    color: var(--c-text);
+  }
+
+  .cpage__card-heading {
+    font-size: var(--text-xl);
+  }
+
+  .cpage__card-text {
+    margin-block-end: var(--space-xs);
+  }
+
+  /* Info cards */
+  .cpage__aside {
+    display: grid;
+    align-content: start;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cpage__info {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    border-radius: 1.5rem;
+    background-color: var(--c-white);
+    color: var(--c-text);
+  }
+
+  .cpage__info--no-icon {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cpage__info--placeholder {
+    border: 2px dashed color-mix(in srgb, var(--c-rose) 70%, transparent);
+    background-color: transparent;
+  }
+
+  .cpage__info-icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+    color: var(--c-rose);
+  }
+
+  .cpage__info-icon .contact-icon {
+    inline-size: 1.3rem;
+    block-size: 1.3rem;
+  }
+
+  .cpage__info-body {
+    display: grid;
+    gap: var(--space-xs);
+    min-inline-size: 0;
+  }
+
+  .cpage__info-title {
+    font-size: clamp(1.4rem, 1.15rem + 0.6vw, 1.7rem);
+    line-height: 1.1;
+  }
+
+  /* Inline, so the arrow stays right after the last word when the label wraps. */
+  .cpage__info-link {
+    justify-self: start;
+    text-decoration-color: var(--c-rose);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  .cpage__info-link .contact-icon {
+    display: inline-block;
+    inline-size: 1em;
+    block-size: 1em;
+    margin-inline-start: 0.35em;
+    vertical-align: -0.15em;
+    color: var(--c-rose);
+    transition: translate var(--duration-base) var(--ease-bounce);
+  }
+
+  @media (hover: hover) {
+    .cpage__info-link:hover .contact-icon {
+      translate: 0.2rem 0;
+    }
+  }
+
+  @media (min-width: 600px) and (max-width: 989px) {
+    .cpage__aside {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    }
+  }
+
+  @media (min-width: 990px) {
+    .cpage__inner {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: var(--space-xl) clamp(1.5rem, 3vw, 3rem);
+    }
+
+    .cpage__head {
+      grid-column: 1 / span 8;
+      grid-row: 1;
+    }
+
+    .cpage__channels {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .cpage__card {
+      grid-column: 1 / span 7;
+      grid-row: 3;
+      align-self: start;
+    }
+
+    .cpage__aside {
+      grid-column: 8 / -1;
+      grid-row: 3;
+      position: sticky;
+      inset-block-start: calc(var(--header-height) + var(--space-md));
+      align-self: start;
+    }
+
+    .cpage--no-info .cpage__card {
+      grid-column: 3 / span 8;
+    }
+
+    .cpage--no-form .cpage__aside {
+      position: static;
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.contact_page",
+  "class": "contact-page-section",
+  "enabled_on": {
+    "templates": ["page"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "t:labels.eyebrow",
+      "default": "Contact us"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:labels.heading",
+      "info": "t:info.contact_page_heading",
+      "default": "Hungry for <em>answers</em>?"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:labels.text",
+      "default": "<p>Questions about an order, a gift box or an event? Send us a message on Instagram or use the form, and we’ll get back to you soon.</p>"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_page_content",
+      "label": "t:labels.show_page_content",
+      "info": "t:info.show_page_content",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:general.contact_form"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_form",
+      "label": "t:labels.show_form",
+      "info": "t:info.contact_form",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "form_heading",
+      "label": "t:labels.form_heading",
+      "default": "Send us a message",
+      "visible_if": "{{ section.settings.show_form }}"
+    },
+    {
+      "type": "text",
+      "id": "form_text",
+      "label": "t:labels.form_text",
+      "default": "We read every message and reply as soon as we can.",
+      "visible_if": "{{ section.settings.show_form }}"
+    },
+    {
+      "type": "textarea",
+      "id": "topics",
+      "label": "t:labels.form_topics",
+      "info": "t:info.form_topics",
+      "default": "Order question\nGift box or event\nWholesale\nSomething else",
+      "visible_if": "{{ section.settings.show_form }}"
+    },
+    {
+      "type": "text",
+      "id": "success_text",
+      "label": "t:labels.success_text",
+      "default": "Thanks for reaching out! Your message is on its way, and we’ll get back to you soon.",
+      "visible_if": "{{ section.settings.show_form }}"
+    },
+    {
+      "type": "header",
+      "content": "t:general.layout"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "seashell"
+    },
+    {
+      "type": "header",
+      "content": "t:general.animation"
+    },
+    {
+      "type": "checkbox",
+      "id": "animate",
+      "label": "t:labels.animate_page",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "channel",
+      "name": "t:general.contact_channel",
+      "settings": [
+        {
+          "type": "select",
+          "id": "kind",
+          "label": "t:labels.channel_kind",
+          "options": [
+            { "value": "whatsapp", "label": "t:options.channel_kind.whatsapp" },
+            { "value": "phone", "label": "t:options.channel_kind.phone" },
+            { "value": "email", "label": "t:options.channel_kind.email" },
+            { "value": "instagram", "label": "t:options.channel_kind.instagram" },
+            { "value": "facebook", "label": "t:options.channel_kind.facebook" },
+            { "value": "tiktok", "label": "t:options.channel_kind.tiktok" },
+            { "value": "link", "label": "t:options.channel_kind.link" }
+          ],
+          "default": "whatsapp"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "t:labels.channel_title",
+          "info": "t:info.channel_title"
+        },
+        {
+          "type": "text",
+          "id": "value",
+          "label": "t:labels.channel_value",
+          "info": "t:info.channel_value"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "t:labels.link",
+          "info": "t:info.channel_link",
+          "visible_if": "{{ block.settings.kind != 'whatsapp' and block.settings.kind != 'phone' and block.settings.kind != 'email' }}"
+        },
+        {
+          "type": "text",
+          "id": "message",
+          "label": "t:labels.whatsapp_message",
+          "info": "t:info.whatsapp_message",
+          "visible_if": "{{ block.settings.kind == 'whatsapp' }}"
+        },
+        {
+          "type": "text",
+          "id": "note",
+          "label": "t:labels.channel_note"
+        },
+        {
+          "type": "text",
+          "id": "badge",
+          "label": "t:labels.channel_badge",
+          "info": "t:info.channel_badge"
+        }
+      ]
+    },
+    {
+      "type": "info",
+      "name": "t:general.contact_info",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "t:labels.icon",
+          "options": [
+            { "value": "delivery", "label": "t:options.info_icon.delivery" },
+            { "value": "gift", "label": "t:options.info_icon.gift" },
+            { "value": "hours", "label": "t:options.info_icon.hours" },
+            { "value": "address", "label": "t:options.info_icon.address" },
+            { "value": "chat", "label": "t:options.info_icon.chat" },
+            { "value": "team", "label": "t:options.info_icon.team" },
+            { "value": "none", "label": "t:options.info_icon.none" }
+          ],
+          "default": "delivery"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "t:labels.heading"
+        },
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "t:labels.text"
+        },
+        {
+          "type": "text",
+          "id": "link_label",
+          "label": "t:labels.link_label"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "t:labels.link"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

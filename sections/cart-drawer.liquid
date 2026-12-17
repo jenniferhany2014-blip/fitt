@@ -1,0 +1,493 @@
+
+{% comment %}
+  Section contract.
+  Cart drawer: a modal <dialog> that slides in from the right side of the screen,
+  rendered once in layout/theme.liquid ({% section 'cart-drawer' %}). It shows the
+  cart lines (box builder cookies grouped as one box), free-delivery and box
+  progress, discounts, the total, and a Checkout button. assets/cart.js opens it
+  (header cart icon, menu Cart link, every Add to cart), animates it, and replaces
+  [data-cart-drawer-content] with fresh HTML from the Section Rendering API after
+  each cart change. Without JavaScript the drawer is never opened and the cart icon
+  links to /cart. The content root also carries the item count and its label, which
+  cart.js copies into the header badges.
+  @example
+  <!-- layout/theme.liquid: {% section 'cart-drawer' %} -->
+{% endcomment %}
+
+<dialog
+  class="cart-drawer tone-white"
+  id="CartDrawer"
+  aria-labelledby="CartDrawer-Title"
+  aria-modal="true"
+  data-cart-drawer
+  data-error-text="{{ 'cart.error' | t | escape }}"
+>
+  <div class="cart-drawer__backdrop" data-cart-close data-cart-backdrop></div>
+  <div class="cart-drawer__panel" data-cart-panel>
+    <span class="cart-drawer__loader" aria-hidden="true"></span>
+    <p class="cart-drawer__adding" aria-hidden="true">{{ 'cart.adding' | t }}</p>
+
+    <div
+      class="cart-drawer__content"
+      data-cart-drawer-content
+      data-cart-count="{{ cart.item_count }}"
+      data-cart-count-label="{{ 'header.cart_count' | t: count: cart.item_count | escape }}"
+    >
+      <div class="cart-drawer__head" data-cart-animate>
+        <h2 class="cart-drawer__title" id="CartDrawer-Title">
+          {{- 'cart.your_cart' | t -}}
+          {%- if cart.item_count > 0 -%}
+            <span class="cart-drawer__count">{{ cart.item_count }}</span>
+          {%- endif -%}
+        </h2>
+        <button class="cart-drawer__close" type="button" data-cart-close>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+          </svg>
+          <span class="visually-hidden">{{ 'cart.close' | t }}</span>
+        </button>
+      </div>
+
+      {%- if cart.item_count > 0 -%}
+        <div class="cart-drawer__body" data-lenis-prevent>
+          <div class="cart-drawer__progress" data-cart-animate>{% render 'cart-progress' %}</div>
+          <ul class="cart-lines" role="list">
+            {% render 'cart-lines', context: 'drawer' %}
+          </ul>
+        </div>
+
+        <div class="cart-drawer__foot" data-cart-animate>
+          {% render 'cart-totals' %}
+          <form class="cart-drawer__checkout-form" action="{{ routes.cart_url }}" method="post">
+            {% render 'cart-checkout-button', class_name: 'cart-drawer__checkout' %}
+          </form>
+          <a class="cart-drawer__view" href="{{ routes.cart_url }}">{{ 'cart.view_cart' | t }}</a>
+        </div>
+      {%- else -%}
+        <div class="cart-drawer__empty" data-cart-animate>
+          <img
+            class="cart-drawer__empty-image"
+            src="{{ 'cookie-small.webp' | asset_url }}"
+            width="360"
+            height="360"
+            loading="eager"
+            decoding="async"
+            alt=""
+          >
+          <p class="cart-drawer__empty-title">{{ 'cart.empty_title' | t }}</p>
+          <p class="cart-drawer__empty-text">{{ 'cart.empty_text' | t }}</p>
+          <div class="cart-drawer__empty-actions">
+            <a class="button" href="{{ routes.all_products_collection_url }}">{{ 'cart.shop_cookies' | t }}</a>
+            {%- if settings.box_page != blank -%}
+              <a class="button button--secondary" href="{{ settings.box_page.url }}">{{ 'cart.build_box' | t }}</a>
+            {%- endif -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+</dialog>
+
+{% stylesheet %}
+  /*
+   * The <dialog> fills the screen (transparent); the tinted backdrop and the panel
+   * are its children so both can be animated. assets/cart.js slides the whole panel
+   * (contents included, no delay) in from the right and back out.
+   */
+  /*
+   * Scroll lock. Mouse/trackpad screens lock the page (scrollbar-gutter keeps it from
+   * shifting). Touchscreens never change the page's overflow, because that toggles the
+   * browser bar, resizes the viewport and reflows the drawer while it slides; instead
+   * the drawer refuses touch panning, except inside its scrolling list.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    html.cart-open {
+      overflow: hidden;
+    }
+  }
+
+  .cart-drawer {
+    touch-action: none;
+    overscroll-behavior: contain;
+  }
+
+  .cart-drawer__body {
+    touch-action: pan-y;
+  }
+
+  .cart-drawer {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    overflow: hidden;
+  }
+
+  /*
+   * Always built: closed, the drawer stays laid out and painted, invisible, with the
+   * panel parked off-screen to the right. Opening then only makes it visible and runs
+   * the slide; nothing has to be built in that first frame, which is what made it
+   * stutter on iPhone Safari. It opens with dialog.show() above everything (z-index)
+   * rather than showModal(), whose whole-page inert pass was slow on iPhones; focus,
+   * Tab and Escape are handled in assets/cart.js.
+   */
+  .cart-drawer,
+  .cart-drawer:not([open]) {
+    z-index: 960;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .cart-drawer:not([open]) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .cart-drawer:not([open]) .cart-drawer__panel {
+    transform: translate3d(100%, 0, 0);
+  }
+
+  .cart-drawer:not([open]) .cart-drawer__backdrop {
+    opacity: 0;
+  }
+
+  /* Nothing animates inside the drawer while it's closed (e.g. the empty-cart cookie). */
+  .cart-drawer:not([open]) * {
+    animation-play-state: paused;
+  }
+
+  .cart-drawer::backdrop {
+    background: transparent;
+  }
+
+  .cart-drawer__backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: color-mix(in srgb, var(--c-text) 30%, transparent);
+  }
+
+  .cart-drawer__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    inline-size: min(28rem, 100%);
+    block-size: 100%;
+    background-color: var(--c-white);
+  }
+
+  /* The panel slides in from the right as one piece (assets/cart.js, Web Animations);
+     its layer is kept ready even while closed. */
+  .cart-drawer__panel {
+    will-change: transform;
+  }
+
+  @media (min-width: 480px) {
+    .cart-drawer__panel {
+      border-start-start-radius: var(--stack-radius, 2rem);
+      border-end-start-radius: var(--stack-radius, 2rem);
+    }
+  }
+
+  .cart-drawer__content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  /*
+   * Loading: Add to cart opens the drawer at once and sets [data-loading] until
+   * Shopify answers. A thin Old Rose bar runs along the top, the current lines dim,
+   * and an empty cart shows "Adding to your cart…" instead of the empty state.
+   */
+  .cart-drawer__loader {
+    position: absolute;
+    inset-block-start: 0.6rem;
+    inset-inline: var(--space-md);
+    z-index: 2;
+    block-size: 3px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+    opacity: 0;
+    transition: opacity var(--duration-fast, 0.2s) ease;
+  }
+
+  .cart-drawer__loader::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inline-size: 40%;
+    border-radius: inherit;
+    background-color: var(--c-rose);
+    animation: cart-loader 1s var(--ease-in-out, ease-in-out) infinite;
+  }
+
+  .cart-drawer__adding {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    font-family: var(--font-heading--family);
+    font-size: var(--text-xl);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-base) ease;
+  }
+
+  .cart-drawer[data-loading] .cart-drawer__loader {
+    opacity: 1;
+  }
+
+  .cart-drawer[data-loading]:has(.cart-drawer__empty) .cart-drawer__adding {
+    opacity: 1;
+  }
+
+  .cart-drawer[data-loading] .cart-drawer__empty > * {
+    opacity: 0;
+  }
+
+  .cart-drawer[data-loading] .cart-lines,
+  .cart-drawer[data-loading] .cart-drawer__foot {
+    opacity: 0.5;
+    transition: opacity var(--duration-base) ease;
+  }
+
+  @keyframes cart-loader {
+    from {
+      translate: -100% 0;
+    }
+    to {
+      translate: 250% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cart-drawer__loader::before {
+      animation-duration: 2.5s;
+    }
+  }
+
+  .cart-drawer__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-md) var(--space-sm);
+  }
+
+  .cart-drawer__title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-xl);
+  }
+
+  .cart-drawer__count {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+    color: var(--c-white);
+    font-family: var(--font-body--family);
+    font-size: var(--text-sm);
+    line-height: 1;
+  }
+
+  /* Close: Old Rose outlined circle that fills from the bottom on hover. */
+  .cart-drawer__close {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border: 2px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    color: var(--c-rose);
+    cursor: pointer;
+    transition: color var(--duration-base) var(--ease-out-expo);
+  }
+
+  .cart-drawer__close::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -50%;
+    inset-block-start: 0;
+    z-index: -1;
+    inline-size: 200%;
+    aspect-ratio: 1;
+    border-radius: 42%;
+    background-color: var(--c-rose);
+    translate: 0 100%;
+    transition:
+      translate var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .cart-drawer__close:focus-visible {
+    color: var(--c-white);
+  }
+
+  .cart-drawer__close:focus-visible::before {
+    translate: 0 -25%;
+    rotate: 90deg;
+  }
+
+  @media (hover: hover) {
+    .cart-drawer__close:hover {
+      color: var(--c-white);
+    }
+
+    .cart-drawer__close:hover::before {
+      translate: 0 -25%;
+      rotate: 90deg;
+    }
+  }
+
+  .cart-drawer__body {
+    display: grid;
+    align-content: start;
+    gap: var(--space-md);
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-2xs) var(--space-md) var(--space-md);
+  }
+
+  .cart-drawer__progress {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .cart-drawer__progress:empty {
+    display: none;
+  }
+
+  .cart-drawer__foot {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-md) max(var(--space-md), env(safe-area-inset-bottom));
+    border-block-start: 1.5px solid var(--c-seashell);
+  }
+
+  .cart-drawer__checkout-form {
+    display: grid;
+  }
+
+  .cart-drawer__checkout svg {
+    transition: translate var(--duration-base) var(--ease-bounce);
+  }
+
+  @media (hover: hover) {
+    .cart-drawer__checkout:hover svg {
+      translate: 0.25rem 0;
+    }
+  }
+
+  .cart-drawer__view {
+    justify-self: center;
+    color: inherit;
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-decoration-color: var(--c-rose);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  /* Empty state */
+  .cart-drawer__empty {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xl) var(--space-md);
+    text-align: center;
+  }
+
+  .cart-drawer__empty-image {
+    inline-size: min(11rem, 45vw);
+    block-size: auto;
+    margin-block-end: var(--space-sm);
+    animation: cart-float 4s var(--ease-in-out) infinite alternate;
+  }
+
+  .cart-drawer__empty-title {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-xl);
+  }
+
+  .cart-drawer__empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-xs);
+    margin-block-start: var(--space-sm);
+  }
+
+  /* Small notice for cart errors (created by cart.js). */
+  .cart-toast {
+    position: fixed;
+    inset-inline: var(--space-md);
+    inset-block-end: max(var(--space-md), env(safe-area-inset-bottom));
+    z-index: 1000;
+    max-inline-size: 26rem;
+    margin-inline: auto;
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid var(--c-rose);
+    border-radius: 1rem;
+    background-color: var(--c-white);
+    color: var(--c-text);
+    font-size: var(--text-sm);
+    text-align: center;
+    animation: cart-toast-in var(--duration-base) var(--ease-bounce);
+  }
+
+  /* Add-to-cart buttons while the request runs. */
+  [data-cart-busy] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  @keyframes cart-float {
+    from {
+      translate: 0 -0.4rem;
+      rotate: -6deg;
+    }
+    to {
+      translate: 0 0.4rem;
+      rotate: 6deg;
+    }
+  }
+
+  @keyframes cart-toast-in {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.cart",
+  "settings": []
+}
+{% endschema %}

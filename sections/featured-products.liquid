@@ -1,0 +1,305 @@
+{% comment %}
+  Section contract.
+  Featured products: a heading plus a responsive grid of product cards from the
+  chosen collection (all products when none is chosen). Cards come from
+  snippets/product-card.liquid; they rise in on scroll with GSAP ScrollTrigger
+  (assets/featured-products.js), which is off for reduced motion. With no products
+  yet, the theme editor shows placeholder cards so the layout can be designed.
+  @example
+  <!-- Theme editor → Add section → Featured products. Third section of templates/index.json -->
+{% endcomment %}
+
+{%- liquid
+  assign collection = section.settings.collection | default: collections.all
+  assign limit = section.settings.products_to_show
+  assign columns = section.settings.columns_desktop
+  assign columns_mobile = section.settings.columns_mobile
+  assign sizes = '(min-width: 990px) calc(100vw / ' | append: columns | append: '), (min-width: 750px) 33vw, calc(100vw / ' | append: columns_mobile | append: ')'
+  assign heading_id = 'FeaturedProducts-' | append: section.id
+  # The Pack of 6 bundle (Theme settings → Cart & box) is sold only through the box
+  # builder, and products tagged "hidden" (e.g. the Cookie Minis piece that a
+  # multipack bundle draws its stock from) are never sold on their own: neither
+  # appears in product grids.
+  assign hidden_product_id = settings.box_small_bundle.id
+  assign visible_total = 0
+-%}
+
+<div
+  class="featured-products full-width tone-{{ section.settings.tone }}"
+  style="--fp-columns: {{ columns }}; --fp-columns-mobile: {{ columns_mobile }};"
+  data-featured-products
+  {% if section.settings.animate %}
+    data-animate-cards
+  {% endif %}
+>
+  <div class="featured-products__inner">
+    {%- if section.settings.heading != blank or section.settings.text != blank -%}
+      <div class="featured-products__header" data-parallax="0.12">
+        {%- if section.settings.heading != blank -%}
+          <h2 class="featured-products__heading featured-products__heading--{{ section.settings.heading_color }} heading" id="{{ heading_id }}">{{ section.settings.heading }}</h2>
+        {%- endif -%}
+        {%- if section.settings.text != blank -%}
+          <p class="featured-products__text">{{ section.settings.text | escape }}</p>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- if collection.products_count > 0 -%}
+      <ul
+        class="featured-products__grid"
+        role="list"
+        {% if section.settings.heading != blank %}
+          aria-labelledby="{{ heading_id }}"
+        {% endif %}
+      >
+        {%- for product in collection.products -%}
+          {%- if product.id == hidden_product_id or product.tags contains 'hidden' -%}
+            {%- continue -%}
+          {%- endif -%}
+          {%- assign visible_total = visible_total | plus: 1 -%}
+          {%- if visible_total > limit -%}
+            {%- continue -%}
+          {%- endif -%}
+          <li class="featured-products__item">
+            {% render 'product-card',
+              product: product,
+              sizes: sizes,
+              show_secondary: section.settings.show_secondary_image,
+              show_action: section.settings.show_action,
+              image_fit: section.settings.image_fit
+            %}
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      {%- if section.settings.show_view_all and visible_total > limit -%}
+        <div class="featured-products__footer">
+          <a class="button button--secondary" href="{{ collection.url }}">
+            {{- 'products.view_all' | t -}}
+          </a>
+        </div>
+      {%- endif -%}
+    {%- elsif request.design_mode -%}
+      <ul class="featured-products__grid" role="list">
+        {%- for i in (1..limit) -%}
+          <li class="featured-products__item">
+            <article class="product-card">
+              <div class="product-card__media">
+                {{ 'product-1' | placeholder_svg_tag: 'product-card__placeholder' }}
+              </div>
+              <div class="product-card__info">
+                <h3 class="product-card__title">{{ 'products.placeholder_title' | t }}</h3>
+                <div class="product-card__row">
+                  <p class="product-card__price">{{ 4200 | money }}</p>
+                </div>
+              </div>
+            </article>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </div>
+</div>
+
+<script src="{{ 'featured-products.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  .featured-products {
+    padding-block: var(--space-section);
+  }
+
+  .featured-products__inner {
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  .featured-products__header {
+    display: grid;
+    gap: var(--space-sm);
+    max-inline-size: 40rem;
+  }
+
+  .featured-products__heading {
+    font-size: var(--text-2xl);
+  }
+
+  /* Two classes so it beats blocks/heading.liquid's `.heading { color: inherit }`,
+     which Shopify may bundle after this rule in the compiled styles.css. */
+  .featured-products__heading.featured-products__heading--seashell {
+    color: var(--c-seashell);
+  }
+
+  .featured-products__text {
+    font-size: var(--text-lg);
+  }
+
+  /* Mobile-first grid; columns come from section settings. */
+  .featured-products__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--fp-columns-mobile), minmax(0, 1fr));
+    gap: var(--space-md) var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .featured-products__item {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  @media (min-width: 750px) {
+    .featured-products__grid {
+      grid-template-columns: repeat(min(3, var(--fp-columns)), minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+  }
+
+  @media (min-width: 990px) {
+    .featured-products__grid {
+      grid-template-columns: repeat(var(--fp-columns), minmax(0, 1fr));
+    }
+  }
+
+  .featured-products__footer {
+    display: flex;
+    justify-content: center;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.featured_products",
+  "tag": "section",
+  "class": "featured-products-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:labels.heading",
+      "default": "Our cookies"
+    },
+    {
+      "type": "select",
+      "id": "heading_color",
+      "label": "t:labels.heading_color",
+      "options": [
+        { "value": "seashell", "label": "t:options.heading_color.seashell" },
+        { "value": "text", "label": "t:options.heading_color.text" }
+      ],
+      "default": "seashell"
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:labels.text",
+      "default": "Baked in small batches, packed with joy."
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:labels.collection",
+      "info": "t:info.featured_collection"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "label": "t:labels.products_to_show",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "checkbox",
+      "id": "show_view_all",
+      "label": "t:labels.show_view_all",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:general.layout"
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "label": "t:labels.columns_desktop",
+      "min": 2,
+      "max": 5,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "t:labels.columns_mobile",
+      "options": [
+        { "value": "1", "label": "t:options.columns_mobile.one" },
+        { "value": "2", "label": "t:options.columns_mobile.two" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" },
+        { "value": "rose", "label": "t:options.tone.rose" }
+      ],
+      "default": "rose"
+    },
+    {
+      "type": "header",
+      "content": "t:general.product_cards"
+    },
+    {
+      "type": "select",
+      "id": "image_fit",
+      "label": "t:labels.image_fit",
+      "info": "t:info.image_fit",
+      "options": [
+        { "value": "cover", "label": "t:options.image_fit.cover" },
+        { "value": "contain", "label": "t:options.image_fit.contain" }
+      ],
+      "default": "cover"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_secondary_image",
+      "label": "t:labels.show_secondary_image",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_action",
+      "label": "t:labels.show_action",
+      "info": "t:info.show_action",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:general.animation"
+    },
+    {
+      "type": "checkbox",
+      "id": "animate",
+      "label": "t:labels.animate_cards",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:general.featured_products"
+    }
+  ]
+}
+{% endschema %}

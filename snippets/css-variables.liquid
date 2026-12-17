@@ -1,0 +1,116 @@
+{% doc %}
+  Outputs the theme's global design tokens as CSS custom properties: brand palette,
+  fonts (self-hosted brand fonts or the font-picker fallbacks), fluid type scale,
+  spacing, radii, motion, and the opt-in for cross-document page transitions.
+  Component CSS reads these tokens; tone classes in critical.css map the palette to
+  readable background/text pairs.
+
+  @example
+  {% render 'css-variables' %}
+{% enddoc %}
+
+{%- liquid
+  assign heading_font = settings.type_heading_font
+  assign body_font = settings.type_primary_font
+  assign heading_bold = heading_font | font_modify: 'weight', 'bold'
+  assign body_bold = body_font | font_modify: 'weight', 'bold'
+-%}
+
+{% style %}
+  {%- if settings.use_brand_fonts -%}
+    {%- comment -%}
+      Margin covers A–Z and a–z only; spaces, digits and punctuation fall through to
+      Genty Sans via the font stack below.
+    {%- endcomment -%}
+    @font-face {
+      font-family: 'Margin';
+      src: url('{{ 'font-margin-demo.woff2' | asset_url }}') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Genty Sans';
+      src: url('{{ 'font-genty-sans.woff2' | asset_url }}') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+  {%- endif -%}
+
+  {{ heading_font | font_face: font_display: 'swap' }}
+  {{ heading_bold | font_face: font_display: 'swap' }}
+  {{ body_font | font_face: font_display: 'swap' }}
+  {{ body_bold | font_face: font_display: 'swap' }}
+
+  :root {
+    /* Brand palette (Theme settings → Colors) */
+    --c-logo: {{ settings.color_logo }};
+    --c-white: {{ settings.color_white }};
+    --c-offwhite: {{ settings.color_offwhite }};
+    --c-text: {{ settings.color_text }};
+    --c-rose: {{ settings.color_rose }};
+    --c-seashell: {{ settings.color_seashell }};
+    --c-sky: {{ settings.color_sky }};
+
+    /* Fonts */
+    {%- if settings.use_brand_fonts %}
+      --font-heading--family: 'Margin', 'Genty Sans', {{ heading_font.family }}, {{ heading_font.fallback_families }};
+      --font-heading--weight: 400;
+      --font-body--family: 'Genty Sans', {{ body_font.family }}, {{ body_font.fallback_families }};
+      --font-body--weight: 400;
+    {%- else %}
+      --font-heading--family: {{ heading_font.family }}, {{ heading_font.fallback_families }};
+      --font-heading--weight: {{ heading_font.weight }};
+      --font-body--family: {{ body_font.family }}, {{ body_font.fallback_families }};
+      --font-body--weight: {{ body_font.weight }};
+    {%- endif %}
+    --font-body--style: {{ body_font.style }};
+
+    /* Fluid type scale: mobile-first, capped for ultrawide screens */
+    --text-xs: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+    --text-sm: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+    --text-md: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+    --text-lg: clamp(1.125rem, 1.02rem + 0.5vw, 1.375rem);
+    --text-xl: clamp(1.5rem, 1.25rem + 1.2vw, 2.25rem);
+    --text-2xl: clamp(2rem, 1.5rem + 2.4vw, 3.5rem);
+    --text-display: clamp(2.75rem, 1.6rem + 6vw, 7.5rem);
+
+    /* Spacing */
+    --space-2xs: 0.25rem;
+    --space-xs: 0.5rem;
+    --space-sm: 0.75rem;
+    --space-md: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: clamp(2rem, 1.5rem + 2vw, 3rem);
+    --space-2xl: clamp(3rem, 2rem + 4vw, 5rem);
+    --space-section: clamp(3.5rem, 2rem + 6vw, 8rem);
+
+    /* Shape */
+    --radius-sm: 0.5rem;
+    --radius-md: 1rem;
+    --radius-lg: 1.75rem;
+    --radius-pill: 999px;
+
+    /* Motion */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --duration-fast: 200ms;
+    --duration-base: 400ms;
+    --duration-slow: 800ms;
+
+    /* Layout */
+    --page-width: {{ settings.max_page_width }};
+    --page-margin: {{ settings.min_page_margin }}px;
+    --style-border-radius-inputs: {{ settings.input_corner_radius }}px;
+  }
+
+  {%- if settings.enable_page_transitions %}
+    @media (prefers-reduced-motion: no-preference) {
+      @view-transition {
+        navigation: auto;
+      }
+    }
+  {%- endif %}
+{% endstyle %}

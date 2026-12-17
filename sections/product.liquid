@@ -1,0 +1,1038 @@
+{% comment %}
+  Section contract.
+  Product page: a swipeable media gallery (thumbnails on desktop, dots on phones)
+  and the product details built from blocks the owner can reorder in the theme
+  editor: title, price, variant picker (pill buttons, e.g. Pack of 6 / Pack of 12),
+  quantity, buy buttons, the description written in
+  Shopify admin, accordions (connect them to metafields such as nutrition or
+  ingredients; empty ones hide), a "Build your box" banner for box flavors, and
+  custom text. A sticky add-to-cart bar slides up on phones once the main button
+  scrolls away. The {% form 'product' %} works without JavaScript (a plain variant
+  <select> in <noscript>); assets/product.js adds live variant switching, the
+  gallery, the quantity stepper and the motion; assets/cart.js turns Add to cart
+  into the cart drawer.
+  @example
+  <!-- templates/product.json → "main": { "type": "product" } -->
+{% endcomment %}
+
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign form_id = 'ProductForm-' | append: section.id
+  assign media_count = product.media.size
+  assign featured_media_id = current_variant.featured_media.id | default: product.featured_media.id
+
+  assign in_box_collection = false
+  if settings.box_collection != blank
+    for item_collection in product.collections
+      if item_collection.id == settings.box_collection.id
+        assign in_box_collection = true
+        break
+      endif
+    endfor
+  endif
+-%}
+
+<div
+  class="product full-width tone-{{ section.settings.tone }}"
+  data-product
+  data-section-id="{{ section.id }}"
+>
+  <div class="product__inner">
+    {%- comment -%} Gallery {%- endcomment -%}
+    <div class="product__gallery" data-product-gallery>
+      <div class="product__stage" data-product-reveal-media>
+        <ul class="product__slides" role="list" data-gallery-track tabindex="0" aria-label="{{ 'products.gallery' | t }}">
+          {%- for media in product.media -%}
+            <li
+              class="product__slide"
+              data-media-id="{{ media.id }}"
+              aria-label="{{ 'products.gallery_slide' | t: index: forloop.index, count: media_count }}"
+            >
+              {%- liquid
+                assign loading = 'lazy'
+                assign priority = 'auto'
+                if forloop.first
+                  assign loading = 'eager'
+                  assign priority = 'high'
+                endif
+                assign alt = media.alt | default: product.title
+              -%}
+              {{
+                media.preview_image
+                | image_url: width: 1600
+                | image_tag:
+                  class: 'product__image',
+                  widths: '400, 600, 800, 1000, 1200, 1400, 1600',
+                  sizes: '(min-width: 990px) 52vw, 100vw',
+                  loading: loading,
+                  fetchpriority: priority,
+                  alt: alt
+              }}
+            </li>
+          {%- else -%}
+            <li class="product__slide">
+              {{ 'product-1' | placeholder_svg_tag: 'product__placeholder' }}
+            </li>
+          {%- endfor -%}
+        </ul>
+
+        {%- if media_count > 1 -%}
+          <div class="product__dots" aria-hidden="true">
+            {%- for media in product.media -%}
+              <span class="product__dot{% if forloop.first %} is-active{% endif %}" data-gallery-dot></span>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+
+      {%- if media_count > 1 -%}
+        <div class="product__thumbs" role="list" aria-label="{{ 'products.thumbnails' | t }}">
+          {%- for media in product.media -%}
+            <button
+              class="product__thumb"
+              type="button"
+              role="listitem"
+              data-gallery-thumb="{{ forloop.index0 }}"
+              aria-label="{{ 'products.go_to_image' | t: index: forloop.index }}"
+              {% if forloop.first %}
+                aria-current="true"
+              {% endif %}
+            >
+              {{ media.preview_image | image_url: width: 240 | image_tag: loading: 'lazy', alt: '', sizes: '96px', widths: '120, 180, 240' }}
+            </button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- comment -%} Details {%- endcomment -%}
+    <div class="product__info">
+      {%- for block in section.blocks -%}
+        {%- case block.type -%}
+          {%- when 'title' -%}
+            <h1 class="product__title heading" data-product-reveal {{ block.shopify_attributes }}>{{ product.title | escape }}</h1>
+
+          {%- when 'price' -%}
+            <div class="product__price-block" data-product-reveal {{ block.shopify_attributes }}>
+              <p class="product__price">
+                <span data-product-price>{{ current_variant.price | money }}</span>
+              </p>
+            </div>
+
+          {%- when 'variant_picker' -%}
+            {%- unless product.has_only_default_variant -%}
+              <div class="product__options" data-product-reveal {{ block.shopify_attributes }}>
+                {%- for option in product.options_with_values -%}
+                  <fieldset class="product__option" data-option-index="{{ forloop.index0 }}">
+                    <legend class="product__option-name">
+                      {{- option.name | escape }}:
+                      <span class="product__option-current" data-option-current>{{ option.selected_value | escape }}</span>
+                    </legend>
+                    <div class="product__pills">
+                      {%- for value in option.values -%}
+                        {%- liquid
+                          assign input_id = 'Option-' | append: section.id | append: '-' | append: forloop.parentloop.index0 | append: '-' | append: forloop.index0
+                          assign value_variant = null
+                          for variant in product.variants
+                            if variant.options contains value
+                              assign value_variant = variant
+                              break
+                            endif
+                          endfor
+                        -%}
+                        <input
+                          class="visually-hidden product__pill-input"
+                          type="radio"
+                          id="{{ input_id }}"
+                          name="{{ option.name | escape }}-{{ section.id }}"
+                          value="{{ value | escape }}"
+                          {% if option.selected_value == value %}
+                            checked
+                          {% endif %}
+                        >
+                        <label class="product__pill" for="{{ input_id }}">
+                          <span class="product__pill-name">{{ value | escape }}</span>
+                          {%- if product.options.size == 1 and value_variant -%}
+                            <span class="product__pill-price">{{ value_variant.price | money }}</span>
+                          {%- endif -%}
+                        </label>
+                      {%- endfor -%}
+                    </div>
+                  </fieldset>
+                {%- endfor -%}
+              </div>
+            {%- endunless -%}
+
+          {%- when 'quantity' -%}
+            <div class="product__quantity" data-product-reveal {{ block.shopify_attributes }}>
+              <label class="product__quantity-label" for="Quantity-{{ section.id }}">{{ 'products.quantity' | t }}</label>
+              <div class="product__stepper">
+                <button class="product__step" type="button" data-qty-step="-1" aria-label="{{ 'products.decrease_quantity' | t }}">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+                <input
+                  class="product__qty-input"
+                  id="Quantity-{{ section.id }}"
+                  type="number"
+                  name="quantity"
+                  value="1"
+                  min="1"
+                  inputmode="numeric"
+                  form="{{ form_id }}"
+                  data-qty-input
+                >
+                <button class="product__step" type="button" data-qty-step="1" aria-label="{{ 'products.increase_quantity' | t }}">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+            </div>
+
+          {%- when 'buy_buttons' -%}
+            <div class="product__buy" data-product-reveal {{ block.shopify_attributes }}>
+              {%- form 'product', product, id: form_id, class: 'product__form' -%}
+                <input type="hidden" name="id" value="{{ current_variant.id }}" data-variant-id>
+                <noscript>
+                  <label class="visually-hidden" for="{{ form_id }}-select">{{ 'products.choose_options' | t }}</label>
+                  <select class="product__noscript-select" id="{{ form_id }}-select" name="id">
+                    {%- for variant in product.variants -%}
+                      <option
+                        value="{{ variant.id }}"
+                        {% if variant == current_variant %}
+                          selected
+                        {% endif %}
+                        {% unless variant.available %}
+                          disabled
+                        {% endunless %}
+                      >
+                        {{ variant.title | escape }} · {{ variant.price | money }}
+                      </option>
+                    {%- endfor -%}
+                  </select>
+                </noscript>
+                <button
+                  class="button product__add"
+                  type="submit"
+                  name="add"
+                  data-add-button
+                  {% unless current_variant.available %}
+                    disabled
+                  {% endunless %}
+                >
+                  <span class="product__add-label" data-add-label>
+                    {%- if current_variant.available -%}
+                      {{ 'products.add_to_cart' | t }}
+                    {%- else -%}
+                      {{ 'products.sold_out' | t }}
+                    {%- endif -%}
+                  </span>
+                  <span class="product__add-done" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    {{ 'products.added' | t }}
+                  </span>
+                </button>
+                {%- if block.settings.show_payment_button -%}
+                  {{ form | payment_button }}
+                {%- endif -%}
+              {%- endform -%}
+            </div>
+
+          {%- when 'description' -%}
+            {%- if product.description != blank -%}
+              <div class="product__description rte" data-product-reveal {{ block.shopify_attributes }}>
+                {{ product.description }}
+              </div>
+            {%- endif -%}
+
+          {%- when 'accordion' -%}
+            {%- if block.settings.content != blank and block.settings.heading != blank -%}
+              <details class="product__accordion" data-product-reveal {{ block.shopify_attributes }}>
+                <summary class="product__accordion-summary">
+                  <span>{{ block.settings.heading | escape }}</span>
+                  <svg class="product__accordion-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </summary>
+                <div class="product__accordion-content rte">{{ block.settings.content }}</div>
+              </details>
+            {%- endif -%}
+
+          {%- when 'box_banner' -%}
+            {%- if in_box_collection and settings.box_page != blank -%}
+              {%- liquid
+                assign small_price = settings.box_small_price | times: 100 | money
+                assign small_size = settings.box_small_size | default: 6
+              -%}
+              <a class="product__box" href="{{ settings.box_page.url }}" data-product-reveal {{ block.shopify_attributes }}>
+                <span class="product__box-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M3.5 8.5 12 4l8.5 4.5v7L12 20l-8.5-4.5z"/><path d="M3.5 8.5 12 13l8.5-4.5M12 13v7"/>
+                  </svg>
+                </span>
+                <span class="product__box-text">
+                  <span class="product__box-title">{{ 'products.box_banner_title' | t }}</span>
+                  <span>{{ 'products.box_banner_text' | t: size: small_size, price: small_price }}</span>
+                </span>
+                <span class="product__box-arrow" aria-hidden="true">→</span>
+              </a>
+            {%- endif -%}
+
+          {%- when 'text' -%}
+            {%- if block.settings.text != blank -%}
+              <div class="product__text rte" data-product-reveal {{ block.shopify_attributes }}>{{ block.settings.text }}</div>
+            {%- endif -%}
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+  </div>
+
+  {%- if section.settings.show_sticky_bar -%}
+    <div class="product__sticky" data-product-sticky aria-hidden="true">
+      <span class="product__sticky-thumb">
+        {%- if product.featured_media -%}
+          {{ product.featured_media.preview_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '', sizes: '48px', widths: '60, 120' }}
+        {%- endif -%}
+      </span>
+      <span class="product__sticky-text">
+        <span class="product__sticky-title">{{ product.title | escape }}</span>
+        <span data-product-price>{{ current_variant.price | money }}</span>
+      </span>
+      <button
+        class="button product__sticky-add"
+        type="submit"
+        form="{{ form_id }}"
+        tabindex="-1"
+        data-add-button
+        {% unless current_variant.available %}
+          disabled
+        {% endunless %}
+      >
+        <span data-add-label>
+          {%- if current_variant.available -%}
+            {{ 'products.add_to_cart' | t }}
+          {%- else -%}
+            {{ 'products.sold_out' | t }}
+          {%- endif -%}
+        </span>
+      </button>
+    </div>
+  {%- endif -%}
+
+  <script type="application/json" data-product-json>
+    {
+      "featuredMedia": {{ featured_media_id | default: 0 }},
+      "strings": {
+        "addToCart": {{ 'products.add_to_cart' | t | json }},
+        "soldOut": {{ 'products.sold_out' | t | json }},
+        "unavailable": {{ 'products.unavailable' | t | json }}
+      },
+      "variants": [
+        {%- for variant in product.variants -%}
+          {
+            "id": {{ variant.id }},
+            "options": {{ variant.options | json }},
+            "price": {{ variant.price }},
+            "available": {{ variant.available }},
+            "media": {{ variant.featured_media.id | default: 0 }},
+            "max": {% if variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny' %}{{ variant.inventory_quantity }}{% else %}null{% endif %}
+          }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    }
+  </script>
+</div>
+
+<script src="{{ 'product.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  /*
+   * Product page. Gallery in a seashell well with rounded corners; details in a
+   * column that stays in view while the gallery scrolls on desktop.
+   */
+  .product {
+    padding-block: calc(var(--space-lg)) var(--space-section);
+  }
+
+  .product__inner {
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  /* Gallery */
+  .product__gallery {
+    display: grid;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+  }
+
+  .product__stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+    background-color: var(--c-seashell);
+  }
+
+  .product__slides {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    list-style: none;
+  }
+
+  .product__slides::-webkit-scrollbar {
+    display: none;
+  }
+
+  .product__slide {
+    flex: 0 0 100%;
+    aspect-ratio: 1;
+    scroll-snap-align: center;
+  }
+
+.product__image,
+.product__placeholder {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  box-sizing: border-box;
+  object-fit: contain;
+  padding: 1rem;
+}
+  .product__placeholder {
+    fill: color-mix(in srgb, var(--c-text) 30%, transparent);
+  }
+
+  .product__dots {
+    position: absolute;
+    inset-block-end: var(--space-sm);
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    pointer-events: none;
+  }
+
+  .product__dot {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: var(--radius-pill);
+    background-color: color-mix(in srgb, var(--c-white) 75%, transparent);
+    transition:
+      inline-size var(--duration-base) var(--ease-out-expo),
+      background-color var(--duration-base) ease;
+  }
+
+  .product__dot.is-active {
+    inline-size: 1.5rem;
+    background-color: var(--c-rose);
+  }
+
+  .product__thumbs {
+    display: none;
+  }
+
+  /* Details */
+  .product__info {
+    display: grid;
+    align-content: start;
+    gap: var(--space-md);
+    min-inline-size: 0;
+  }
+
+  .product__title {
+    font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
+    line-height: 1;
+  }
+
+  .product__price-block {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .product__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-2xl);
+    line-height: 1.1;
+  }
+
+  [data-product-price] {
+    display: inline-block;
+  }
+
+  /* Variant pills */
+  .product__options {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .product__option {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .product__option-name {
+    padding: 0;
+    font-size: var(--text-sm);
+  }
+
+  .product__option-current {
+    font-weight: 600;
+  }
+
+  .product__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .product__pill {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    gap: 0.1rem;
+    min-inline-size: 7.5rem;
+    padding: 0.75rem 1.25rem;
+    border: 2px solid var(--c-rose);
+    border-radius: 1.25rem;
+    background-color: var(--c-white);
+    cursor: pointer;
+    transition:
+      color var(--duration-base) var(--ease-out-expo),
+      transform var(--duration-fast) var(--ease-bounce);
+  }
+
+  /* Selected pill fills with Old Rose from the bottom, like the round buttons. */
+  .product__pill::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -25%;
+    inset-block-start: 0;
+    z-index: -1;
+    inline-size: 150%;
+    aspect-ratio: 1;
+    border-radius: 42%;
+    background-color: var(--c-rose);
+    translate: 0 100%;
+    transition:
+      translate var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .product__pill-input:checked + .product__pill {
+    color: var(--c-white);
+  }
+
+  .product__pill-input:checked + .product__pill::before {
+    translate: 0 -30%;
+    rotate: 90deg;
+  }
+
+  .product__pill-input:focus-visible + .product__pill {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .product__pill-input.is-unavailable + .product__pill .product__pill-name {
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+
+  .product__pill:active {
+    transform: scale(0.97);
+  }
+
+  .product__pill-name {
+    font-weight: 600;
+  }
+
+  .product__pill-price {
+    font-size: var(--text-sm);
+  }
+
+  /* Quantity */
+  .product__quantity {
+    display: grid;
+    gap: var(--space-xs);
+    justify-items: start;
+  }
+
+  .product__quantity-label {
+    font-size: var(--text-sm);
+  }
+
+  .product__stepper {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+  }
+
+  .product__step {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--c-text);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) ease,
+      transform var(--duration-fast) var(--ease-bounce);
+  }
+
+  .product__step:active {
+    transform: scale(0.88);
+  }
+
+  .product__step:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    .product__step:not(:disabled):hover {
+      background-color: var(--c-white);
+    }
+  }
+
+  .product__qty-input {
+    inline-size: 3rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--text-md);
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .product__qty-input::-webkit-inner-spin-button,
+  .product__qty-input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
+
+  /* Buy buttons */
+  .product__form {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .product__add {
+    position: relative;
+    inline-size: 100%;
+    min-block-size: 3.5rem;
+    overflow: hidden;
+    font-size: var(--text-lg);
+  }
+
+  .product__add:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .product__add-label,
+  .product__add-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    transition:
+      translate var(--duration-base) var(--ease-out-expo),
+      opacity var(--duration-base) ease;
+  }
+
+  .product__add-done {
+    position: absolute;
+    inset: 0;
+    justify-content: center;
+    opacity: 0;
+    translate: 0 100%;
+  }
+
+  .product__add.is-added .product__add-label {
+    opacity: 0;
+    translate: 0 -100%;
+  }
+
+  .product__add.is-added .product__add-done {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .product__noscript-select {
+    min-block-size: 3rem;
+    padding-inline: 1rem;
+    border: 2px solid var(--c-rose);
+    border-radius: 1rem;
+    background-color: var(--c-white);
+    color: var(--c-text);
+    font: inherit;
+  }
+
+  /* Shopify's "Buy it now" button, restyled as a pill outline. */
+  .product__form .shopify-payment-button__button--unbranded {
+    min-block-size: 3.5rem;
+    border: 2px solid var(--c-text);
+    border-radius: var(--radius-pill);
+    background-color: transparent;
+    color: var(--c-text);
+    font-family: inherit;
+    font-size: var(--text-md);
+  }
+
+  .product__form .shopify-payment-button__button--unbranded:hover:not([disabled]) {
+    background-color: var(--c-text);
+    color: var(--c-white);
+  }
+
+  .product__form .shopify-payment-button__more-options {
+    color: var(--c-text);
+  }
+
+  /* No express checkout while the selected variant is sold out. */
+  .product__form:has(.product__add:disabled) .shopify-payment-button {
+    display: none;
+  }
+
+  /* Description and text */
+  .product__description,
+  .product__text {
+    font-size: var(--text-md);
+    line-height: 1.6;
+  }
+
+  /* Accordions: the content height animates where the browser supports it. */
+  .product__accordion {
+    border-block-start: 1.5px solid var(--c-seashell);
+    interpolate-size: allow-keywords;
+  }
+
+  .product__accordion:last-of-type {
+    border-block-end: 1.5px solid var(--c-seashell);
+  }
+
+  .product__accordion-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding-block: var(--space-sm);
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-lg);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .product__accordion-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .product__accordion-icon {
+    flex: none;
+    color: var(--c-rose);
+    transition: rotate var(--duration-base) var(--ease-out-expo);
+  }
+
+  .product__accordion[open] .product__accordion-icon {
+    rotate: 135deg;
+  }
+
+  .product__accordion::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--duration-base) var(--ease-out-expo),
+      content-visibility var(--duration-base) allow-discrete;
+  }
+
+  .product__accordion[open]::details-content {
+    block-size: auto;
+  }
+
+  .product__accordion-content {
+    padding-block-end: var(--space-md);
+  }
+
+  /* Box banner */
+  .product__box {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border: 2px dashed var(--c-rose);
+    border-radius: 1.25rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--duration-base) ease;
+  }
+
+  .product__box-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+    color: var(--c-white);
+  }
+
+  .product__box-text {
+    display: grid;
+    flex: 1;
+    gap: 0.1rem;
+    font-size: var(--text-sm);
+  }
+
+  .product__box-title {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-lg);
+  }
+
+  .product__box-arrow {
+    font-size: var(--text-xl);
+    transition: translate var(--duration-base) var(--ease-bounce);
+  }
+
+  @media (hover: hover) {
+    .product__box:hover {
+      background-color: var(--c-seashell);
+    }
+
+    .product__box:hover .product__box-arrow {
+      translate: 0.3rem 0;
+    }
+  }
+
+  /* Sticky add-to-cart bar (phones) */
+  .product__sticky {
+    position: fixed;
+    inset-inline: var(--space-xs);
+    inset-block-end: max(var(--space-xs), env(safe-area-inset-bottom));
+    z-index: 700;
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs);
+    border: 2px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    color: var(--c-text);
+    translate: 0 calc(100% + 2rem);
+    transition: translate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .product__sticky.is-visible {
+    translate: 0 0;
+  }
+
+  .product__sticky-thumb {
+    flex: none;
+    inline-size: 3rem;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+  }
+
+  .product__sticky-thumb img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .product__sticky-text {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+    font-size: var(--text-sm);
+    line-height: 1.2;
+  }
+
+  .product__sticky-title {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .product__sticky-add {
+    flex: none;
+    min-block-size: 2.75rem;
+    padding-inline: 1.25rem;
+    font-size: var(--text-sm);
+  }
+
+  .product__sticky-add:disabled {
+    opacity: 0.55;
+  }
+
+  @media (min-width: 750px) {
+    .product__sticky {
+      display: none;
+    }
+  }
+
+  @media (min-width: 990px) {
+    .product {
+      padding-block-start: var(--space-xl);
+    }
+
+    .product__inner {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(2.5rem, 5vw, 6rem);
+    }
+
+    .product__gallery {
+      position: sticky;
+      inset-block-start: calc(var(--header-height) + var(--space-md));
+    }
+
+    .product__dots {
+      display: none;
+    }
+
+    .product__thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .product__thumb {
+      inline-size: 5.5rem;
+      aspect-ratio: 1;
+      padding: 0;
+      overflow: hidden;
+      border: 2px solid transparent;
+      border-radius: 1rem;
+      background-color: var(--c-seashell);
+      cursor: pointer;
+      opacity: 0.65;
+      transition:
+        opacity var(--duration-base) ease,
+        border-color var(--duration-base) ease,
+        transform var(--duration-fast) var(--ease-bounce);
+    }
+
+    .product__thumb[aria-current='true'] {
+      border-color: var(--c-rose);
+      opacity: 1;
+    }
+
+    .product__thumb:hover {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+
+    .product__thumb img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.product",
+  "class": "product-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "white"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sticky_bar",
+      "label": "t:labels.show_sticky_bar",
+      "default": true
+    }
+  ],
+  "blocks": [
+    { "type": "title", "name": "t:general.product_title", "limit": 1 },
+    { "type": "price", "name": "t:general.product_price", "limit": 1 },
+    { "type": "variant_picker", "name": "t:general.variant_picker", "limit": 1 },
+    { "type": "quantity", "name": "t:general.quantity_selector", "limit": 1 },
+    {
+      "type": "buy_buttons",
+      "name": "t:general.buy_buttons",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_payment_button",
+          "label": "t:labels.show_payment_button",
+          "default": true
+        }
+      ]
+    },
+    { "type": "description", "name": "t:general.description", "limit": 1 },
+    {
+      "type": "accordion",
+      "name": "t:general.accordion",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "t:labels.accordion_heading",
+          "default": "Nutrition facts"
+        },
+        {
+          "type": "richtext",
+          "id": "content",
+          "label": "t:labels.metafield_info",
+          "info": "t:info.accordion_content"
+        }
+      ]
+    },
+    { "type": "box_banner", "name": "t:general.box_banner", "limit": 1 },
+    {
+      "type": "text",
+      "name": "t:general.custom_text",
+      "settings": [
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "t:labels.text"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

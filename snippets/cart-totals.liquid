@@ -1,0 +1,102 @@
+{% doc %}
+  Cart totals, shared by the cart drawer and the cart page. The lines (snippets/
+  cart-lines.liquid) show each box at the price Shopify charges for it (snippets/
+  cart-box-prices.liquid) and product prices for everything else, so a box's
+  discount is already inside its 530 / 1020 price. This
+  adds up those same shown prices; if Shopify's real total is lower (for example a
+  box of 6 plus 6 single cookies gets the "Box of 12" discount, or a discount code),
+  one "Discount" row shows the difference. Then the total Shopify will charge, and a
+  note that taxes and delivery come at checkout.
+
+  @example
+  {% render 'cart-totals' %}
+{% enddoc %}
+
+{%- liquid
+  assign shown_total = 0
+  assign box_ids = '|'
+  for item in cart.items
+    assign box_id = item.properties['_box']
+    if box_id == blank
+      assign shown_total = shown_total | plus: item.original_line_price
+    else
+      assign token = '|' | append: box_id | append: '|'
+      unless box_ids contains token
+        assign box_ids = box_ids | append: box_id | append: '|'
+      endunless
+    endif
+  endfor
+
+  capture box_prices
+    render 'cart-box-prices'
+  endcapture
+
+  assign box_list = box_ids | remove_first: '|' | split: '|'
+  for box_id in box_list
+    assign price_key = '|' | append: box_id | append: '='
+    assign box_price = box_prices | split: price_key | last | split: '|' | first | plus: 0
+    assign shown_total = shown_total | plus: box_price
+  endfor
+
+  assign extra_discount = shown_total | minus: cart.total_price
+-%}
+
+<dl class="cart-totals">
+  {%- if extra_discount > 0 -%}
+    <div class="cart-totals__row cart-totals__row--discount">
+      <dt>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3-8.7 8.7z"/><circle cx="8" cy="8" r="1.3"/>
+        </svg>
+        {{ 'cart.discount' | t }}
+      </dt>
+      <dd>−{{ extra_discount | money }}</dd>
+    </div>
+  {%- endif -%}
+  <div class="cart-totals__row cart-totals__row--total">
+    <dt>{{ 'cart.total' | t }}</dt>
+    <dd>{{ cart.total_price | money }}</dd>
+  </div>
+</dl>
+<p class="cart-totals__note">{{ 'cart.taxes_note' | t }}</p>
+
+{% stylesheet %}
+  .cart-totals {
+    display: grid;
+    gap: var(--space-2xs);
+    margin: 0;
+  }
+
+  .cart-totals__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+
+  .cart-totals__row dt,
+  .cart-totals__row dd {
+    margin: 0;
+  }
+
+  .cart-totals__row--discount dt {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+
+  .cart-totals__row--discount svg {
+    color: var(--c-rose);
+  }
+
+  .cart-totals__row--total {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-xl);
+  }
+
+  .cart-totals__note {
+    font-size: var(--text-xs);
+    opacity: 0.8;
+  }
+{% endstylesheet %}

@@ -1,0 +1,1265 @@
+{% comment %}
+  Section contract.
+  Box builder (templates/page.box.json, on the "Build Your Box" page). Step 1: box
+  size, shown as "Pack of 6" / "Pack of 12" with its box price (sizes and prices
+  from Theme settings → Cart & box; no crossed-out prices or savings). Step 2:
+  one card per flavor from the "Box flavors" collection, with − / + steppers that
+  respect each flavor's stock (sold-out flavors can't be added) and the per-flavor
+  limit of the chosen size (Theme settings → Cart & box: Pack of 6 → up to 2 of each), or,
+  with "Pack of 6 mix" blocks, only the mixes' contents (2 + 2 + 2, or 3 + 3 of two
+  flavors), each added to the cart as its own Shopify Bundles product. The box panel
+  shows one slot per cookie; assets/box-builder.js flies each cookie from its card
+  into the next slot (the flavor's cookie cutout from a "Flavor cookie" block: an
+  uploaded image or a built-in asset, else the product photo), closes the lid when the box is full, and adds the real flavor
+  products to the cart in one request, tagged with a hidden `_box` property so the
+  cart groups them as one box. Box prices are
+  always shown for a full box (Theme settings → Cart & box), matching the two
+  automatic discounts in Shopify admin.
+  Without JavaScript, number fields post the flavors to /cart/add.
+  @example
+  <!-- templates/page.box.json → "main": { "type": "box-builder" } -->
+{% endcomment %}
+
+{%- liquid
+  assign box_collection = section.settings.collection | default: settings.box_collection
+  assign small = settings.box_small_size | default: 6
+  assign large = settings.box_large_size | default: 12
+  assign small_price = settings.box_small_price | default: 0 | times: 100
+  assign large_price = settings.box_large_price | default: 0 | times: 100
+  # Most cookies of one flavor per box (0 = no limit): Pack of 6 → 2 of each by default.
+  assign small_limit = settings.box_small_max_per_flavor | default: 0
+  assign large_limit = settings.box_large_max_per_flavor | default: 0
+
+  # Pack of 6 as a Shopify Bundles product (Theme settings → Cart & box): the builder
+  # adds that bundle (one line, its own price, component stock) instead of loose
+  # cookies, so no discount exists that single cookies could also get.
+  assign small_bundle_id = ''
+  assign small_bundle = settings.box_small_bundle
+  if small_bundle != blank
+    assign small_bundle_variant = small_bundle.selected_or_first_available_variant
+    assign small_bundle_id = small_bundle_variant.id
+    assign small_price = small_bundle_variant.price
+  endif
+
+  # More Pack of 6 mixes ("Pack of 6 mix" blocks), e.g. 3 Choco Chip + 3 Dark Choco Sea
+  # Salt: each one is its own Shopify Bundles product. Only mixes whose bundle is set and
+  # in stock are sent to box-builder.js, which checks that they add up to the Pack of 6.
+  assign mixes_json = ''
+  for block in section.blocks
+    if block.type != 'mix' or block.settings.bundle == blank
+      continue
+    endif
+    assign mix_variant = block.settings.bundle.selected_or_first_available_variant
+    unless mix_variant.available
+      continue
+    endunless
+    assign mix_flavors = ''
+    for n in (1..3)
+      assign key = 'flavor_' | append: n
+      assign mix_flavor = block.settings[key]
+      if mix_flavor != blank
+        assign mix_flavor_id = mix_flavor.selected_or_first_available_variant.id
+        if mix_flavors != ''
+          assign mix_flavors = mix_flavors | append: ','
+        endif
+        assign mix_flavors = mix_flavors | append: mix_flavor_id
+      endif
+    endfor
+    if mixes_json != ''
+      assign mixes_json = mixes_json | append: ','
+    endif
+    assign mixes_json = mixes_json | append: '{"bundle":' | append: mix_variant.id | append: ',"price":' | append: mix_variant.price | append: ',"quantity":' | append: block.settings.quantity | append: ',"flavors":[' | append: mix_flavors | append: ']}'
+  endfor
+
+  # Pack of 6 note (size card and above the flavors): the mixes' note when there are
+  # mixes, else "Up to N of each flavor".
+  assign mix_note = ''
+  if mixes_json != '' and section.settings.mix_note != blank
+    assign mix_note = section.settings.mix_note
+  endif
+-%}
+
+<div
+  class="box-builder full-width tone-{{ section.settings.tone }}"
+  data-box-builder
+  data-small="{{ small }}"
+  data-large="{{ large }}"
+  data-small-price="{{ small_price }}"
+  data-large-price="{{ large_price }}"
+  data-small-limit="{{ small_limit }}"
+  data-large-limit="{{ large_limit }}"
+  data-small-bundle="{{ small_bundle_id }}"
+>
+  <div class="box-builder__inner">
+    <div class="box-builder__main">
+      <div class="box-builder__head">
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="box-builder__eyebrow" data-box-reveal>{{ section.settings.eyebrow | escape }}</p>
+        {%- endif -%}
+        {%- if section.settings.heading != blank -%}
+          <h1 class="box-builder__heading heading" data-box-reveal>{{ section.settings.heading }}</h1>
+        {%- endif -%}
+        {%- if section.settings.show_page_content and page.content != blank -%}
+          <div class="box-builder__text rte" data-box-reveal>{{ page.content }}</div>
+        {%- endif -%}
+      </div>
+
+      {%- comment -%} Step 1: size {%- endcomment -%}
+      <fieldset class="box-builder__step" data-box-reveal>
+        <legend class="box-builder__step-title">
+          <span class="box-builder__step-number" aria-hidden="true">1</span>
+          {{- 'box.choose_size' | t -}}
+        </legend>
+        <div class="box-builder__sizes">
+          {%- for size in (1..2) -%}
+            {%- liquid
+              if forloop.first
+                assign count = small
+                assign price = small_price
+                assign limit = small_limit
+              else
+                assign count = large
+                assign price = large_price
+                assign limit = large_limit
+              endif
+              assign size_id = 'BoxSize-' | append: section.id | append: '-' | append: count
+            -%}
+            <input
+              class="visually-hidden box-builder__size-input"
+              type="radio"
+              id="{{ size_id }}"
+              name="box-size-{{ section.id }}"
+              value="{{ count }}"
+              {% if forloop.first %}
+                checked
+              {% endif %}
+              data-box-size
+            >
+            <label class="box-builder__size" for="{{ size_id }}">
+              <span class="box-builder__size-name">{{ 'box.pack_of' | t: count: count }}</span>
+              {%- if price > 0 -%}
+                <span class="box-builder__size-price">{{ price | money_without_trailing_zeros }}</span>
+              {%- endif -%}
+              {%- if forloop.first and mix_note != '' -%}
+                <span class="box-builder__size-note">{{ mix_note | escape }}</span>
+              {%- elsif limit > 0 -%}
+                <span class="box-builder__size-note">{{ 'box.size_limit' | t: count: limit }}</span>
+              {%- endif -%}
+            </label>
+          {%- endfor -%}
+        </div>
+      </fieldset>
+
+      {%- comment -%} Step 2: flavors {%- endcomment -%}
+      <div class="box-builder__step" data-box-reveal>
+        <h2 class="box-builder__step-title">
+          <span class="box-builder__step-number" aria-hidden="true">2</span>
+          {{- 'box.choose_flavors' | t -}}
+        </h2>
+        {%- comment -%} Per-flavor limit for the chosen size; box-builder.js updates it on size change. {%- endcomment -%}
+        <p class="box-builder__limit" data-box-limit {% if small_limit <= 0 and mix_note == '' %}hidden{% endif %}>
+          {%- if mix_note != '' -%}
+            {{ mix_note | escape }}
+          {%- elsif small_limit > 0 -%}
+            {{ 'box.limit_per_flavor' | t: count: small_limit }}
+          {%- endif -%}
+        </p>
+
+        {%- if box_collection != blank and box_collection.products_count > 0 -%}
+          <form class="box-builder__form" action="{{ routes.cart_add_url }}" method="post" data-box-form data-cart-ajax="false">
+            <ul class="box-builder__flavors" role="list">
+              {%- for flavor in box_collection.products limit: 12 -%}
+                {%- liquid
+                  assign variant = flavor.selected_or_first_available_variant
+                  assign max = ''
+                  if variant.inventory_management == 'shopify' and variant.inventory_policy == 'deny'
+                    assign max = variant.inventory_quantity
+                  endif
+                  assign flavor_title = flavor.title | escape
+
+                  assign cookie_src = ''
+                  for block in section.blocks
+                    if block.settings.product.id == flavor.id
+                      if block.settings.image != blank
+                        assign cookie_src = block.settings.image | image_url: width: 360
+                      elsif block.settings.builtin != 'none'
+                        assign cookie_src = block.settings.builtin | asset_url
+                      endif
+                      break
+                    endif
+                  endfor
+                -%}
+                <li
+                  class="box-builder__flavor{% unless variant.available %} is-sold-out{% endunless %}"
+                  data-box-flavor="{{ variant.id }}"
+                  {% if cookie_src != '' %}
+                    data-cookie="{{ cookie_src }}"
+                  {% endif %}
+                  data-title="{{ flavor_title }}"
+                  data-price="{{ variant.price }}"
+                  data-max="{% if variant.available %}{{ max }}{% else %}0{% endif %}"
+                  data-box-card
+                >
+                  <div class="box-builder__flavor-media" data-box-flavor-image>
+                    {%- if flavor.featured_media -%}
+                      {{
+                        flavor.featured_media.preview_image
+                        | image_url: width: 600
+                        | image_tag: loading: 'lazy', alt: '', sizes: '(min-width: 990px) 18vw, 45vw', widths: '240, 360, 480, 600', class: 'box-builder__flavor-pack'
+                      }}
+                    {%- else -%}
+                      {{ 'product-1' | placeholder_svg_tag: 'box-builder__placeholder' }}
+                    {%- endif -%}
+                    {%- if cookie_src != '' -%}
+                      <img class="box-builder__flavor-cookie" src="{{ cookie_src }}" width="360" height="360" loading="lazy" alt="" aria-hidden="true">
+                    {%- endif -%}
+                    {%- unless variant.available -%}
+                      <span class="box-builder__flavor-tag">{{ 'products.sold_out' | t }}</span>
+                    {%- endunless -%}
+                    <span class="box-builder__flavor-badge" aria-hidden="true" data-box-badge hidden></span>
+                  </div>
+                  <div class="box-builder__flavor-info">
+                    <p class="box-builder__flavor-title">{{ flavor_title }}</p>
+                    {%- if flavor.description != blank -%}
+                      <p class="box-builder__flavor-text">{{ flavor.description | strip_html | truncatewords: 12 }}</p>
+                    {%- endif -%}
+                  </div>
+                  <div class="box-builder__stepper">
+                    <button
+                      class="box-builder__step-button"
+                      type="button"
+                      data-box-step="-1"
+                      aria-label="{{ 'box.remove_flavor' | t: flavor: flavor_title }}"
+                      disabled
+                    >
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"/></svg>
+                    </button>
+                    <input type="hidden" name="items[{{ forloop.index0 }}][id]" value="{{ variant.id }}">
+                    <label class="visually-hidden" for="BoxQty-{{ section.id }}-{{ forloop.index }}">{{ flavor_title }}</label>
+                    <input
+                      class="box-builder__count"
+                      id="BoxQty-{{ section.id }}-{{ forloop.index }}"
+                      type="number"
+                      name="items[{{ forloop.index0 }}][quantity]"
+                      value="0"
+                      min="0"
+                      {% if max != '' %}
+                        max="{{ max }}"
+                      {% endif %}
+                      inputmode="numeric"
+                      readonly
+                      data-box-count
+                      {% unless variant.available %}
+                        disabled
+                      {% endunless %}
+                    >
+                    <button
+                      class="box-builder__step-button"
+                      type="button"
+                      data-box-step="1"
+                      aria-label="{{ 'box.add_flavor' | t: flavor: flavor_title }}"
+                      {% unless variant.available %}
+                        disabled
+                      {% endunless %}
+                    >
+                      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"/></svg>
+                    </button>
+                  </div>
+                </li>
+              {%- endfor -%}
+            </ul>
+            <noscript>
+              <button class="button" type="submit">{{ 'box.add_box' | t }}</button>
+            </noscript>
+          </form>
+        {%- else -%}
+          <p class="box-builder__empty">{{ 'box.no_collection' | t }}</p>
+        {%- endif -%}
+      </div>
+    </div>
+
+    {%- comment -%} The box {%- endcomment -%}
+    <aside class="box-builder__panel" aria-labelledby="BoxPanel-{{ section.id }}" data-box-panel data-box-reveal>
+      <div class="box-builder__panel-head">
+        <h2 class="box-builder__panel-title" id="BoxPanel-{{ section.id }}">{{ 'box.your_box' | t }}</h2>
+        <p class="box-builder__counter" aria-live="polite">
+          <span data-box-filled>0</span> / <span data-box-capacity>{{ small }}</span>
+          <span class="visually-hidden">{{ 'box.cookies' | t }}</span>
+        </p>
+      </div>
+
+      <div class="box-builder__box" data-box-visual>
+        <button
+          class="box-builder__box-button"
+          type="button"
+          aria-expanded="false"
+          aria-label="{{ 'box.open_box' | t }}"
+          data-box-toggle
+        ></button>
+        <div class="box-builder__lid" aria-hidden="true" data-box-lid>
+          <span class="box-builder__lid-label">{{ shop.name | escape }}</span>
+          <span class="box-builder__lid-hint">{{ 'box.tap_to_open' | t }}</span>
+        </div>
+        <ol class="box-builder__slots" role="list" data-box-slots style="--slots-columns: 3;">
+          {%- for i in (1..small) -%}
+            <li class="box-builder__slot" data-box-slot></li>
+          {%- endfor -%}
+        </ol>
+      </div>
+
+      <ul class="box-builder__summary" role="list" data-box-summary></ul>
+
+      <div class="box-builder__total">
+        <span>{{ 'cart.total' | t }}</span>
+        <span class="box-builder__total-price" data-box-total>{{ 0 | money }}</span>
+      </div>
+
+      <p class="box-builder__hint" data-box-hint>{{ 'box.hint_fill' | t: count: small }}</p>
+
+      <button class="button box-builder__add" type="button" data-box-add disabled>
+        <span data-box-add-label>{{ 'box.add_box' | t }}</span>
+      </button>
+      <button class="box-builder__clear" type="button" data-box-clear hidden>{{ 'box.clear' | t }}</button>
+    </aside>
+  </div>
+
+  {%- comment -%} Phones: a bar with the progress and the add button. {%- endcomment -%}
+  <div class="box-builder__bar" data-box-bar>
+    <span class="box-builder__bar-progress" aria-hidden="true"><span class="box-builder__bar-fill" data-box-bar-fill></span></span>
+    <span class="box-builder__bar-text">
+      <span data-box-filled>0</span> / <span data-box-capacity>{{ small }}</span>
+      · <span data-box-total>{{ 0 | money }}</span>
+    </span>
+    <button class="button box-builder__bar-add" type="button" data-box-add disabled>{{ 'box.add_box' | t }}</button>
+  </div>
+
+  <script type="application/json" data-box-strings>
+    {
+      "hintFill": {{ 'box.hint_fill' | t: count: '[count]' | json }},
+      "hintFull": {{ 'box.hint_full' | t | json }},
+      "addBox": {{ 'box.add_box' | t | json }},
+      "added": {{ 'box.added' | t | json }},
+      "shrunk": {{ 'box.shrunk' | t | json }},
+      "limit": {{ 'box.limit_per_flavor' | t: count: '[count]' | json }},
+      "notEnough": {{ 'box.not_enough' | t | json }},
+      "mixNote": {{ mix_note | json }},
+      "openBox": {{ 'box.open_box' | t | json }},
+      "closeBox": {{ 'box.close_box' | t | json }},
+      "moneyZero": {{ 0 | money | json }}
+    }
+  </script>
+  {%- if mixes_json != '' -%}
+    <script type="application/json" data-box-mixes>[{{ mixes_json }}]</script>
+  {%- endif -%}
+</div>
+
+<script src="{{ 'box-builder.js' | asset_url }}" defer></script>
+
+{% stylesheet %}
+  /*
+   * Box builder. Flavor cards on the left, the box on the right (sticky on desktop).
+   * The box is an Old Rose tray with seashell slots; filled slots show the flavor
+   * image in a circle. The lid slides down when the box is full.
+   */
+  .box-builder {
+    padding-block: var(--space-xl) var(--space-section);
+  }
+
+  .box-builder__inner {
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  .box-builder__main {
+    display: grid;
+    gap: var(--space-xl);
+    min-inline-size: 0;
+  }
+
+  .box-builder__head {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .box-builder__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .box-builder__eyebrow::before {
+    content: '';
+    inline-size: 2rem;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  .box-builder__heading {
+    font-size: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+    line-height: 1;
+  }
+
+  .box-builder__heading em {
+    font-style: normal;
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    background-size: 100% 0.12em;
+  }
+
+  .box-builder__text {
+    max-inline-size: 40rem;
+    font-size: var(--text-md);
+  }
+
+  /* Steps */
+  .box-builder__step {
+    display: grid;
+    gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .box-builder__step-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 0;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-xl);
+  }
+
+  .box-builder__step-number {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+    color: var(--c-white);
+    font-family: var(--font-body--family);
+    font-size: var(--text-md);
+  }
+
+  /* Size cards */
+  .box-builder__sizes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
+  }
+
+  .box-builder__size {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    align-content: start;
+    gap: 0.15rem;
+    padding: var(--space-md);
+    border: 2px solid var(--c-rose);
+    border-radius: 1.5rem;
+    background-color: var(--c-white);
+    cursor: pointer;
+    transition:
+      color var(--duration-base) var(--ease-out-expo),
+      transform var(--duration-fast) var(--ease-bounce);
+  }
+
+  .box-builder__size::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -25%;
+    inset-block-start: 0;
+    z-index: -1;
+    inline-size: 150%;
+    aspect-ratio: 1;
+    border-radius: 42%;
+    background-color: var(--c-rose);
+    translate: 0 100%;
+    transition:
+      translate var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .box-builder__size-input:checked + .box-builder__size {
+    color: var(--c-white);
+  }
+
+  .box-builder__size-input:checked + .box-builder__size::before {
+    translate: 0 -20%;
+    rotate: 90deg;
+  }
+
+  /* Hover fills the card from the bottom, like the round menu button. */
+  @media (hover: hover) {
+    .box-builder__size:hover {
+      color: var(--c-white);
+    }
+
+    .box-builder__size:hover::before {
+      translate: 0 -20%;
+      rotate: 90deg;
+    }
+  }
+
+  .box-builder__size-input:focus-visible + .box-builder__size {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .box-builder__size:active {
+    transform: scale(0.98);
+  }
+
+  .box-builder__size-name {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.4rem, 1rem + 1.6vw, 2.25rem);
+    line-height: 1.05;
+  }
+
+  .box-builder__size-price {
+    margin-block-start: var(--space-2xs);
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .box-builder__size-note {
+    font-size: var(--text-xs);
+    opacity: 0.85;
+  }
+
+  /* "Up to 2 of each flavor in this box." under the flavors heading. */
+  .box-builder__limit {
+    justify-self: start;
+    margin-block-start: calc(var(--space-xs) * -1);
+    padding: 0.35em 0.9em;
+    border: 1.5px dashed var(--c-rose);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  /* Flavor cards */
+  .box-builder__flavors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .box-builder__flavor {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-sm);
+    padding: var(--space-xs);
+    border: 2px solid transparent;
+    border-radius: 1.5rem;
+    background-color: var(--c-white);
+    transition:
+      border-color var(--duration-base) ease,
+      box-shadow var(--duration-base) ease,
+      transform var(--duration-base) var(--ease-out-expo);
+  }
+
+  .box-builder__flavor.is-picked {
+    border-color: var(--c-rose);
+  }
+
+  .box-builder__flavor.is-sold-out {
+    opacity: 0.6;
+  }
+
+  .box-builder__flavor-media {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 1.1rem;
+    background-color: var(--c-seashell);
+  }
+
+  .box-builder__flavor:not(.is-sold-out) .box-builder__flavor-media {
+    cursor: pointer;
+  }
+
+  .box-builder__flavor-pack,
+  .box-builder__placeholder {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    transition:
+      scale var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  /* The flavor's cookie peeks out of the corner on hover and stays once picked. */
+  .box-builder__flavor-cookie {
+    position: absolute;
+    inset-inline-end: -6%;
+    inset-block-end: -6%;
+    inline-size: 48%;
+    block-size: auto;
+    opacity: 0;
+    translate: 45% 45%;
+    rotate: 60deg;
+    filter: drop-shadow(0 0.4rem 0.6rem rgb(0 0 0 / 0.2));
+    pointer-events: none;
+    transition:
+      translate var(--duration-slow) var(--ease-bounce),
+      rotate var(--duration-slow) var(--ease-out-expo),
+      opacity var(--duration-base) ease;
+  }
+
+  .box-builder__flavor.is-picked .box-builder__flavor-cookie {
+    opacity: 1;
+    translate: 0 0;
+    rotate: -12deg;
+  }
+
+  /* "×2" badge: how many of this flavor are in the box. */
+  .box-builder__flavor-badge {
+    position: absolute;
+    inset-block-start: var(--space-xs);
+    inset-inline-end: var(--space-xs);
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2.5rem;
+    block-size: 2.5rem;
+    padding-inline: 0.6rem;
+    border: 2px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    color: var(--c-text);
+    font-family: var(--font-heading--family);
+    font-size: var(--text-md);
+    line-height: 1;
+  }
+
+  @media (hover: hover) {
+    .box-builder__flavor:not(.is-sold-out):hover {
+      border-color: var(--c-rose);
+      box-shadow: 0 1.25rem 2rem -1.25rem rgb(0 0 0 / 0.25);
+      transform: translateY(-6px);
+    }
+
+    .box-builder__flavor:not(.is-sold-out):hover .box-builder__flavor-pack {
+      scale: 1.06;
+      rotate: -2deg;
+    }
+
+    .box-builder__flavor:not(.is-sold-out):hover .box-builder__flavor-cookie {
+      opacity: 1;
+      translate: 0 0;
+      rotate: -12deg;
+    }
+  }
+
+  .box-builder__flavor:not(.is-sold-out) .box-builder__flavor-media:active {
+    scale: 0.98;
+  }
+
+  .box-builder__flavor-tag {
+    position: absolute;
+    inset-block-start: var(--space-xs);
+    inset-inline-start: var(--space-xs);
+    padding: 0.25em 0.75em;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    font-size: var(--text-xs);
+  }
+
+  .box-builder__flavor-info {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    padding-inline: var(--space-2xs);
+  }
+
+  .box-builder__flavor-title {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--text-lg);
+    line-height: 1.15;
+  }
+
+  .box-builder__flavor-text {
+    font-size: var(--text-xs);
+    opacity: 0.85;
+  }
+
+  .box-builder__stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+  }
+
+  .box-builder__step-button {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-text);
+    color: var(--c-white);
+    cursor: pointer;
+    transition:
+      color var(--duration-base) var(--ease-out-expo),
+      transform var(--duration-fast) var(--ease-bounce),
+      opacity var(--duration-fast) ease;
+  }
+
+  /* Cup fill: an Old Rose wave rises from the bottom on hover. */
+  .box-builder__step-button::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -50%;
+    inset-block-start: 0;
+    z-index: -1;
+    inline-size: 200%;
+    aspect-ratio: 1;
+    border-radius: 42%;
+    background-color: var(--c-rose);
+    translate: 0 100%;
+    transition:
+      translate var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .box-builder__step-button[data-box-step='-1'] {
+    background-color: var(--c-white);
+    color: var(--c-text);
+  }
+
+  @media (hover: hover) {
+    .box-builder__step-button:not(:disabled):hover {
+      color: var(--c-white);
+    }
+
+    .box-builder__step-button:not(:disabled):hover::before {
+      translate: 0 -25%;
+      rotate: 90deg;
+    }
+  }
+
+  .box-builder__step-button:active {
+    transform: scale(0.88);
+  }
+
+  .box-builder__step-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .box-builder__count {
+    inline-size: 3rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    font-family: var(--font-heading--family);
+    font-size: var(--text-xl);
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .box-builder__count::-webkit-inner-spin-button,
+  .box-builder__count::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
+
+  .box-builder__empty {
+    padding: var(--space-md);
+    border: 2px dashed var(--c-rose);
+    border-radius: 1.25rem;
+  }
+
+  /* The box panel */
+  .box-builder__panel {
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
+    padding: clamp(1.25rem, 0.8rem + 2vw, 2.25rem);
+    border-radius: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+    background-color: var(--c-white);
+    color: var(--c-text);
+  }
+
+  .box-builder__panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+
+  .box-builder__panel-title {
+    font-size: var(--text-xl);
+  }
+
+  .box-builder__counter {
+    font-family: var(--font-heading--family);
+    font-size: var(--text-xl);
+  }
+
+  .box-builder__box {
+    position: relative;
+    padding: clamp(0.75rem, 0.5rem + 1vw, 1.25rem);
+    border-radius: 1.75rem;
+    background-color: var(--c-rose);
+    perspective: 1100px;
+    perspective-origin: 50% -20%;
+  }
+
+  /* The whole box is one button that opens and closes the lid. */
+  .box-builder__box-button {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .box-builder__box-button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .box-builder__slots {
+    display: grid;
+    grid-template-columns: repeat(var(--slots-columns, 3), minmax(0, 1fr));
+    gap: clamp(0.4rem, 0.3rem + 0.6vw, 0.8rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .box-builder__slot {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c-rose) 35%, var(--c-seashell));
+  }
+
+  .box-builder__slot img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    scale: 1.35;
+  }
+
+  /* A cookie cutout sits whole inside its round slot, a little tilted. */
+  .box-builder__slot img.is-cookie {
+    inset: 9%;
+    inline-size: 82%;
+    block-size: 82%;
+    object-fit: contain;
+    scale: none;
+    rotate: var(--tilt, 0deg);
+    filter: drop-shadow(0 0.25rem 0.35rem rgb(0 0 0 / 0.18));
+  }
+
+  /*
+   * Lid: hinged at the back (top edge). Closed, it covers the box; open, it swings
+   * back and away (3D) and fades. Hovering a closed box lifts it a little.
+   * box-builder.js toggles .is-open on the box.
+   */
+  .box-builder__lid {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-2xs);
+    border-radius: inherit;
+    background-color: var(--c-rose);
+    box-shadow: inset 0 0 0 0.6rem color-mix(in srgb, var(--c-white) 25%, var(--c-rose));
+    transform-origin: 50% 0;
+    transform: rotateX(0deg);
+    pointer-events: none;
+    transition:
+      transform 0.9s var(--ease-out-expo),
+      opacity 0.5s ease 0.25s;
+  }
+
+  .box-builder__lid-label {
+    color: var(--c-logo);
+    font-family: var(--font-heading--family);
+    font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  }
+
+  .box-builder__lid-hint {
+    padding: 0.3em 0.9em;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    color: var(--c-text);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    animation: box-hint-bob 1.6s var(--ease-in-out, ease-in-out) infinite alternate;
+  }
+
+  .box-builder__box.is-open .box-builder__lid {
+    transform: rotateX(-112deg);
+    opacity: 0;
+    transition:
+      transform 0.9s var(--ease-out-expo),
+      opacity 0.45s ease 0.2s;
+  }
+
+  .box-builder.is-full .box-builder__lid-hint {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .box-builder__box:not(.is-open):hover .box-builder__lid {
+      transform: rotateX(-14deg);
+    }
+  }
+
+  @keyframes box-hint-bob {
+    to {
+      translate: 0 -4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .box-builder__lid,
+    .box-builder__box.is-open .box-builder__lid {
+      transition: opacity 0.2s ease;
+    }
+
+    .box-builder__box.is-open .box-builder__lid {
+      transform: none;
+    }
+
+    .box-builder__lid-hint {
+      animation: none;
+    }
+  }
+
+  .box-builder__summary {
+    display: grid;
+    gap: var(--space-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .box-builder__summary:empty {
+    display: none;
+  }
+
+  .box-builder__summary li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-xs);
+  }
+
+  .box-builder__summary-qty {
+    flex: none;
+    font-family: var(--font-heading--family);
+    font-size: var(--text-md);
+  }
+
+  .box-builder__total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding-block-start: var(--space-sm);
+    border-block-start: 1.5px solid var(--c-seashell);
+    font-family: var(--font-heading--family);
+    font-size: var(--text-xl);
+  }
+
+  .box-builder__hint {
+    font-size: var(--text-sm);
+  }
+
+  .box-builder__add {
+    inline-size: 100%;
+    min-block-size: 3.5rem;
+    font-size: var(--text-lg);
+  }
+
+  .box-builder__add:disabled,
+  .box-builder__bar-add:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .box-builder__clear {
+    justify-self: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-decoration-color: var(--c-rose);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+    cursor: pointer;
+  }
+
+  /* Phone bar */
+  .box-builder__bar {
+    position: fixed;
+    inset-inline: var(--space-xs);
+    inset-block-end: max(var(--space-xs), env(safe-area-inset-bottom));
+    z-index: 700;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-sm);
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
+    overflow: hidden;
+    border: 2px solid var(--c-rose);
+    border-radius: 1.5rem;
+    background-color: var(--c-white);
+    color: var(--c-text);
+  }
+
+  .box-builder__bar-progress {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 4px;
+    background-color: var(--c-seashell);
+  }
+
+  .box-builder__bar-fill {
+    display: block;
+    block-size: 100%;
+    inline-size: 0%;
+    background-color: var(--c-rose);
+    transition: inline-size var(--duration-base) var(--ease-out-expo);
+  }
+
+  .box-builder__bar-text {
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .box-builder__bar-add {
+    min-block-size: 2.75rem;
+    padding-inline: 1.25rem;
+    font-size: var(--text-sm);
+  }
+
+  /* Flying cookie (created by box-builder.js) */
+  .box-builder__flyer {
+    position: fixed;
+    z-index: 900;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    pointer-events: none;
+  }
+
+  .box-builder__flyer img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    scale: 1.35;
+  }
+
+  .box-builder__flyer--cookie {
+    overflow: visible;
+    border-radius: 0;
+  }
+
+  .box-builder__flyer--cookie img {
+    object-fit: contain;
+    scale: none;
+    filter: drop-shadow(0 0.6rem 0.8rem rgb(0 0 0 / 0.22));
+  }
+
+  @media (min-width: 990px) {
+    .box-builder__inner {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4.5fr);
+      align-items: start;
+      gap: clamp(2rem, 4vw, 4.5rem);
+    }
+
+    .box-builder__panel {
+      position: sticky;
+      inset-block-start: calc(var(--header-height) + var(--space-md));
+    }
+
+    .box-builder__bar {
+      display: none;
+    }
+  }
+
+  @media (max-width: 989px) {
+    /* Room for the fixed bar at the bottom. */
+    .box-builder {
+      padding-block-end: calc(var(--space-section) + 5rem);
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.box_builder",
+  "class": "box-builder-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "t:labels.eyebrow",
+      "default": "Mix it"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:labels.heading",
+      "default": "Build your <em>box</em>"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_page_content",
+      "label": "t:labels.show_page_content",
+      "info": "t:info.show_page_content",
+      "default": true
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "t:labels.box_collection",
+      "info": "t:info.box_section_collection"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "seashell"
+    },
+    {
+      "type": "text",
+      "id": "mix_note",
+      "label": "t:labels.box_mix_note",
+      "info": "t:info.box_mix_note",
+      "default": "2 of each flavor, or 3 + 3 of any two flavors"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "mix",
+      "name": "t:general.box_mix",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:info.box_mix"
+        },
+        {
+          "type": "product",
+          "id": "bundle",
+          "label": "t:labels.box_mix_bundle"
+        },
+        {
+          "type": "range",
+          "id": "quantity",
+          "label": "t:labels.box_mix_quantity",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "default": 3
+        },
+        {
+          "type": "product",
+          "id": "flavor_1",
+          "label": "t:labels.box_mix_flavor_1"
+        },
+        {
+          "type": "product",
+          "id": "flavor_2",
+          "label": "t:labels.box_mix_flavor_2"
+        },
+        {
+          "type": "product",
+          "id": "flavor_3",
+          "label": "t:labels.box_mix_flavor_3"
+        }
+      ]
+    },
+    {
+      "type": "cookie",
+      "name": "t:general.box_cookie",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "t:info.box_cookie"
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "t:labels.product"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "t:labels.cookie_image"
+        },
+        {
+          "type": "select",
+          "id": "builtin",
+          "label": "t:labels.builtin_cookie",
+          "options": [
+            { "value": "cookie-small.webp", "label": "t:options.builtin_cookie.choco_chip" },
+            { "value": "seasalt-small.webp", "label": "t:options.builtin_cookie.sea_salt" },
+            { "value": "sl-small.webp", "label": "t:options.builtin_cookie.spanish_latte" },
+            { "value": "none", "label": "t:options.builtin_cookie.none" }
+          ],
+          "default": "none"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:general.box_builder"
+    }
+  ]
+}
+{% endschema %}

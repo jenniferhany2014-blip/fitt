@@ -1,0 +1,48 @@
+{% doc %}
+  Renders a call-to-action link styled as a button. Uses the surrounding section's
+  color tone (--button-background / --button-label). Without a chosen link it points
+  to the all-products collection so the button never renders as a dead end.
+
+  @example
+  {% content_for 'block', type: 'button', id: 'button' %}
+{% enddoc %}
+
+{%- if block.settings.label != blank -%}
+  <a
+    class="button button--{{ block.settings.style }}"
+    href="{{ block.settings.link | default: routes.all_products_collection_url }}"
+    {{ block.shopify_attributes }}
+  >
+    {{- block.settings.label | escape -}}
+  </a>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:general.button",
+  "settings": [
+    {
+      "type": "text",
+      "id": "label",
+      "label": "t:labels.label",
+      "default": "Shop now"
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "t:labels.link"
+    },
+    {
+      "type": "select",
+      "id": "style",
+      "label": "t:labels.style",
+      "options": [
+        { "value": "primary", "label": "t:options.button_style.primary" },
+        { "value": "secondary", "label": "t:options.button_style.secondary" }
+      ],
+      "default": "primary"
+    }
+  ],
+  "presets": [{ "name": "t:general.button" }]
+}
+{% endschema %}

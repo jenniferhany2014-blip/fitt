@@ -1,0 +1,788 @@
+{% comment %}
+  Section contract.
+  Contact: a heading, the store's contact details (email, phone, WhatsApp, address,
+  opening hours) and social links on one side, and a contact form card on the other.
+  Email, phone and address fall back to the store details in Settings → General when
+  their settings are empty; every other detail only shows when filled in. The form is
+  Shopify's {% form 'contact' %} (snippets/contact-form) and works without JavaScript.
+  assets/contact.js adds the GSAP scroll reveal (heading words, detail rows, form card).
+  The Cookie Minis scene (snippets/minis-scene + assets/minis-scene.js) pours minis out
+  of the pack's torn corner as the section scrolls in (scrubbed with the scroll, like
+  the hero cookies), then they float gently. All motion is off for reduced motion,
+  where the scene simply shows its final state. The Contact page uses the fuller
+  sections/contact-page.liquid instead.
+  @example
+  <!-- Theme editor → Add section → Contact. Fourth section of templates/index.json -->
+{% endcomment %}
+
+{%- liquid
+  assign email = section.settings.email | default: shop.email | strip
+  assign phone = section.settings.phone | default: shop.phone | strip
+  assign phone_href = phone | remove: ' ' | remove: '-' | remove: '(' | remove: ')'
+  assign whatsapp = section.settings.whatsapp | strip
+  assign whatsapp_digits = whatsapp | remove: '+' | remove: ' ' | remove: '-' | remove: '(' | remove: ')'
+  assign address = section.settings.address
+  if address == blank and shop.address.address1 != blank
+    assign address = shop.address.summary
+  endif
+  assign map_url = section.settings.map_url
+  if map_url == blank and address != blank
+    assign map_query = address | strip_newlines | url_encode
+    assign map_url = 'https://www.google.com/maps/search/?api=1&query=' | append: map_query
+  endif
+  assign hours = section.settings.hours
+
+  assign has_socials = false
+  if section.settings.instagram_url != blank or section.settings.facebook_url != blank or section.settings.tiktok_url != blank
+    assign has_socials = true
+  endif
+
+  assign heading_id = 'Contact-' | append: section.id
+  assign form_id = 'ContactForm-' | append: section.id
+-%}
+
+<div
+  class="contact full-width tone-{{ section.settings.tone }}{% if section.settings.show_form == false %} contact--no-form{% endif %}{% if section.settings.show_minis == false %} contact--no-scene{% endif %}"
+  data-contact
+  {% if section.settings.animate %}
+    data-animate-contact
+  {% endif %}
+>
+  <div class="contact__inner">
+    <div class="contact__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="contact__eyebrow" data-contact-fade>{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h2 class="contact__heading heading" id="{{ heading_id }}" data-contact-heading>{{ section.settings.heading }}</h2>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <p class="contact__text" data-contact-fade>{{ section.settings.text | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    {%- if section.settings.show_minis -%}
+      {% render 'minis-scene', pack_image: section.settings.minis_pack_image, mode: 'scroll', class_name: 'contact__scene' %}
+    {%- endif -%}
+
+    <div class="contact__info">
+      <ul class="contact__details" role="list">
+        {%- if email != blank -%}
+          <li class="contact__detail" data-contact-item>
+            <a class="contact__link" href="mailto:{{ email }}">
+              <span class="contact__icon">{% render 'contact-icon', name: 'email' %}</span>
+              <span class="contact__body">
+                <span class="contact__label">{{ 'contact.email' | t }}</span>
+                <span class="contact__value">{{ email | escape }}</span>
+              </span>
+            </a>
+          </li>
+        {%- endif -%}
+        {%- if phone != blank -%}
+          <li class="contact__detail" data-contact-item>
+            <a class="contact__link" href="tel:{{ phone_href }}">
+              <span class="contact__icon">{% render 'contact-icon', name: 'phone' %}</span>
+              <span class="contact__body">
+                <span class="contact__label">{{ 'contact.phone' | t }}</span>
+                <span class="contact__value" dir="ltr">{{ phone | escape }}</span>
+              </span>
+            </a>
+          </li>
+        {%- endif -%}
+        {%- if whatsapp_digits != blank -%}
+          <li class="contact__detail" data-contact-item>
+            <a class="contact__link" href="https://wa.me/{{ whatsapp_digits }}" target="_blank" rel="noopener">
+              <span class="contact__icon">{% render 'contact-icon', name: 'whatsapp' %}</span>
+              <span class="contact__body">
+                <span class="contact__label">{{ 'contact.whatsapp' | t }}</span>
+                <span class="contact__value" dir="ltr">{{ whatsapp | escape }}</span>
+                <span class="visually-hidden">{{ 'contact.new_window' | t }}</span>
+              </span>
+            </a>
+          </li>
+        {%- endif -%}
+        {%- if address != blank -%}
+          <li class="contact__detail" data-contact-item>
+            <a class="contact__link" href="{{ map_url }}" target="_blank" rel="noopener">
+              <span class="contact__icon">{% render 'contact-icon', name: 'address' %}</span>
+              <span class="contact__body">
+                <span class="contact__label">{{ 'contact.address' | t }}</span>
+                <span class="contact__value">{{ address | escape | newline_to_br }}</span>
+                <span class="visually-hidden">{{ 'contact.new_window' | t }}</span>
+              </span>
+            </a>
+          </li>
+        {%- endif -%}
+        {%- if hours != blank -%}
+          <li class="contact__detail" data-contact-item>
+            <div class="contact__link">
+              <span class="contact__icon">{% render 'contact-icon', name: 'hours' %}</span>
+              <span class="contact__body">
+                <span class="contact__label">{{ 'contact.hours' | t }}</span>
+                <span class="contact__value">{{ hours | escape | newline_to_br }}</span>
+              </span>
+            </div>
+          </li>
+        {%- endif -%}
+      </ul>
+
+      {%- if has_socials -%}
+        <div class="contact__social-block" data-contact-fade>
+          <p class="contact__label">{{ 'contact.follow' | t }}</p>
+          <ul class="contact__socials" role="list">
+            {%- liquid
+              assign social_names = 'instagram,facebook,tiktok' | split: ','
+            -%}
+            {%- for social in social_names -%}
+              {%- liquid
+                case social
+                  when 'instagram'
+                    assign social_url = section.settings.instagram_url
+                  when 'facebook'
+                    assign social_url = section.settings.facebook_url
+                  when 'tiktok'
+                    assign social_url = section.settings.tiktok_url
+                endcase
+                assign social_key = 'contact.social.' | append: social
+              -%}
+              {%- if social_url != blank -%}
+                <li>
+                  <a class="contact__social contact__icon" href="{{ social_url }}" target="_blank" rel="noopener" data-contact-pop>
+                    {% render 'contact-icon', name: social %}
+                    <span class="visually-hidden">{{ social_key | t }} {{ 'contact.new_window' | t }}</span>
+                  </a>
+                </li>
+              {%- endif -%}
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endif -%}
+
+      {%- if section.settings.show_internship and section.settings.internship_link != blank -%}
+        <div class="contact__intern" data-contact-fade>
+          {%- if section.settings.internship_badge != blank -%}
+            <span class="contact__intern-badge">{{ section.settings.internship_badge | escape }}</span>
+          {%- endif -%}
+          <div class="contact__intern-head">
+            <span class="contact__intern-icon" aria-hidden="true" data-contact-pop>
+              {%- render 'contact-icon', name: 'team' -%}
+            </span>
+            {%- if section.settings.internship_heading != blank -%}
+              <h3 class="contact__intern-title heading">{{ section.settings.internship_heading | escape }}</h3>
+            {%- endif -%}
+          </div>
+          {%- if section.settings.internship_text != blank -%}
+            <p class="contact__intern-text">{{ section.settings.internship_text | escape }}</p>
+          {%- endif -%}
+          <a class="button contact__intern-button" href="{{ section.settings.internship_link }}" target="_blank" rel="noopener">
+            <span>{{ section.settings.internship_label | default: section.settings.internship_heading | escape }}</span>
+            {%- render 'contact-icon', name: 'arrow' -%}
+            <span class="visually-hidden">{{ 'contact.new_window' | t }}</span>
+          </a>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- if section.settings.show_form -%}
+      <div class="contact__card" data-contact-card>
+        {%- if section.settings.form_heading != blank -%}
+          <h3 class="contact__card-heading heading" data-contact-field>{{ section.settings.form_heading | escape }}</h3>
+        {%- endif -%}
+
+        {% render 'contact-form', form_id: form_id %}
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+<script src="{{ 'contact.js' | asset_url }}" defer></script>
+{%- if section.settings.show_minis -%}
+  <script src="{{ 'minis-scene.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{% stylesheet %}
+  /*
+   * Contact section. Details sit in rows with an Old Rose outlined circle icon that
+   * fills from the bottom on hover (same motion as the header menu button). The form
+   * sits in a white card. The Cookie Minis scene sits beside the heading on desktop.
+   */
+  .contact {
+    position: relative;
+    overflow: clip;
+    padding-block: var(--space-section);
+  }
+
+  .contact__inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-2xl);
+    max-inline-size: var(--page-width);
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+  }
+
+  .contact__head,
+  .contact__info {
+    display: grid;
+    align-content: start;
+    gap: var(--space-md);
+    min-inline-size: 0;
+  }
+
+  /* Cookie Minis scene (snippets/minis-scene): phones and tablets let the stream
+     run right to the screen edge for more room. */
+  @media (max-width: 989px) {
+    .contact__scene {
+      margin-inline-end: calc(var(--page-margin) * -1);
+    }
+  }
+
+  .contact__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .contact__eyebrow::before {
+    content: '';
+    inline-size: 2rem;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  .contact__heading {
+    font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.5rem);
+    line-height: 1;
+  }
+
+  /* Italic words get an Old Rose underline that draws in once the heading lands. */
+  .contact__heading em {
+    font-style: normal;
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    background-size: 100% 0.12em;
+    transition: background-size var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .contact.is-armed:not(.is-revealed) .contact__heading em {
+    background-size: 0% 0.12em;
+  }
+
+  .contact__text {
+    max-inline-size: 34rem;
+    font-size: var(--text-lg);
+  }
+
+  /* Detail rows */
+  .contact__details {
+    display: grid;
+    gap: var(--space-xs);
+    margin: var(--space-xs) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact__link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding-block: var(--space-2xs);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .contact__body {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .contact__label {
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  .contact__value {
+    overflow-wrap: anywhere;
+    font-size: var(--text-lg);
+    line-height: 1.3;
+  }
+
+  a.contact__link .contact__value {
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    transition: background-size var(--duration-base) var(--ease-out-expo);
+  }
+
+  /* Old Rose outlined circle; fills from the bottom on hover, icon turns white. */
+  .contact__icon {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border: 2px solid var(--c-rose);
+    border-radius: var(--radius-pill);
+    background-color: var(--c-white);
+    color: var(--c-rose);
+    transition: color var(--duration-base) var(--ease-out-expo);
+  }
+
+  .contact__icon .contact-icon {
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+  }
+
+  .contact__icon::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -50%;
+    inset-block-start: 0;
+    z-index: -1;
+    inline-size: 200%;
+    aspect-ratio: 1;
+    border-radius: 42%;
+    background-color: var(--c-rose);
+    translate: 0 100%;
+    transition:
+      translate var(--duration-slow) var(--ease-out-expo),
+      rotate var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .contact__link:focus-visible .contact__icon,
+  .contact__social:focus-visible {
+    color: var(--c-white);
+  }
+
+  .contact__link:focus-visible .contact__icon::before,
+  .contact__social:focus-visible::before {
+    translate: 0 -25%;
+    rotate: 90deg;
+  }
+
+  .contact__link:focus-visible .contact__value {
+    background-size: 100% 2px;
+  }
+
+  @media (hover: hover) {
+    a.contact__link:hover .contact__icon,
+    .contact__social:hover {
+      color: var(--c-white);
+    }
+
+    a.contact__link:hover .contact__icon::before,
+    .contact__social:hover::before {
+      translate: 0 -25%;
+      rotate: 90deg;
+    }
+
+    a.contact__link:hover .contact__value {
+      background-size: 100% 2px;
+    }
+  }
+
+  /* Social links */
+  .contact__social-block {
+    display: grid;
+    gap: var(--space-xs);
+    margin-block-start: var(--space-xs);
+  }
+
+  .contact__socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact__social {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  /*
+   * Internships card: a white "application ticket" with a dashed Old Rose border, the
+   * team icon in a rose circle, and a button to the application form (new tab). The
+   * icon gives a little wiggle when the card is hovered.
+   */
+  .contact__intern {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-sm);
+    margin-block-start: var(--space-sm);
+    padding: var(--space-lg);
+    border: 2px dashed color-mix(in srgb, var(--c-rose) 75%, transparent);
+    border-radius: 1.5rem;
+    background-color: var(--c-white);
+    color: var(--c-text);
+    transition: border-color var(--duration-base) ease;
+  }
+
+  .contact__intern-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.2em 0.75em;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-seashell);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .contact__intern-badge::before {
+    content: '';
+    inline-size: 0.45em;
+    block-size: 0.45em;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  .contact__intern-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  .contact__intern-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+    color: var(--c-white);
+  }
+
+  .contact__intern-icon .contact-icon {
+    inline-size: 1.4rem;
+    block-size: 1.4rem;
+  }
+
+  /* Margin has a small x-height, so the title runs a size up from body text. */
+  .contact__intern-title {
+    font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.9rem);
+    line-height: 1.1;
+  }
+
+  .contact__intern-text {
+    max-inline-size: 30rem;
+  }
+
+  .contact__intern-button {
+    margin-block-start: var(--space-2xs);
+  }
+
+  .contact__intern-button .contact-icon {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    rotate: -45deg;
+    transition: translate var(--duration-base) var(--ease-bounce);
+  }
+
+  @media (hover: hover) {
+    .contact__intern:hover {
+      border-color: var(--c-rose);
+    }
+
+    .contact__intern:hover .contact__intern-icon .contact-icon {
+      animation: contact-intern-wiggle 0.6s var(--ease-bounce);
+    }
+
+    .contact__intern-button:hover .contact-icon {
+      translate: 0.15rem -0.15rem;
+    }
+  }
+
+  @keyframes contact-intern-wiggle {
+    30% {
+      rotate: -14deg;
+    }
+    60% {
+      rotate: 10deg;
+    }
+  }
+
+  /* Form card */
+  .contact__card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-md);
+    min-inline-size: 0;
+    padding: clamp(1.25rem, 0.8rem + 2.2vw, 2.75rem);
+    border-radius: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+    background-color: var(--c-white);
+    color: var(--c-text);
+  }
+
+  .contact__card-heading {
+    font-size: var(--text-xl);
+  }
+
+  @media (min-width: 990px) {
+    /* Heading beside the Minis scene, then the details beside the form. */
+    .contact__inner {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      grid-template-areas:
+        'head scene'
+        'info card';
+      align-items: center;
+      gap: var(--space-2xl) clamp(2.5rem, 5vw, 6rem);
+    }
+
+    .contact__head {
+      grid-area: head;
+    }
+
+    .contact__scene {
+      grid-area: scene;
+    }
+
+    .contact__info {
+      grid-area: info;
+      align-self: start;
+    }
+
+    .contact__card {
+      grid-area: card;
+      align-self: start;
+    }
+
+    .contact--no-form .contact__inner {
+      grid-template-areas:
+        'head scene'
+        'info scene';
+    }
+
+    .contact--no-scene .contact__inner {
+      grid-template-areas:
+        'head card'
+        'info card';
+    }
+
+    .contact--no-scene .contact__head {
+      align-self: end;
+    }
+
+    .contact--no-scene.contact--no-form .contact__inner {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'head'
+        'info';
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.contact",
+  "tag": "section",
+  "class": "contact-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "t:labels.eyebrow",
+      "default": "Contact us"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:labels.heading",
+      "info": "t:info.contact_heading",
+      "default": "Let’s talk <em>cookies</em>"
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:labels.text",
+      "default": "Questions about an order, a gift box or a big event? Send us a message and we’ll get back to you soon."
+    },
+    {
+      "type": "header",
+      "content": "t:general.contact_details"
+    },
+    {
+      "type": "text",
+      "id": "email",
+      "label": "t:labels.email",
+      "info": "t:info.contact_email"
+    },
+    {
+      "type": "text",
+      "id": "phone",
+      "label": "t:labels.phone",
+      "info": "t:info.contact_phone"
+    },
+    {
+      "type": "text",
+      "id": "whatsapp",
+      "label": "t:labels.whatsapp",
+      "info": "t:info.contact_whatsapp"
+    },
+    {
+      "type": "textarea",
+      "id": "address",
+      "label": "t:labels.address",
+      "info": "t:info.contact_address"
+    },
+    {
+      "type": "url",
+      "id": "map_url",
+      "label": "t:labels.map_url",
+      "info": "t:info.contact_map"
+    },
+    {
+      "type": "textarea",
+      "id": "hours",
+      "label": "t:labels.hours"
+    },
+    {
+      "type": "header",
+      "content": "t:general.social_links"
+    },
+    {
+      "type": "url",
+      "id": "instagram_url",
+      "label": "t:labels.instagram_url"
+    },
+    {
+      "type": "url",
+      "id": "facebook_url",
+      "label": "t:labels.facebook_url"
+    },
+    {
+      "type": "url",
+      "id": "tiktok_url",
+      "label": "t:labels.tiktok_url"
+    },
+    {
+      "type": "header",
+      "content": "t:general.internships"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_internship",
+      "label": "t:labels.show_internship",
+      "info": "t:info.internship",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "internship_badge",
+      "label": "t:labels.internship_badge",
+      "default": "Internships",
+      "visible_if": "{{ section.settings.show_internship }}"
+    },
+    {
+      "type": "text",
+      "id": "internship_heading",
+      "label": "t:labels.heading",
+      "default": "Join the team",
+      "visible_if": "{{ section.settings.show_internship }}"
+    },
+    {
+      "type": "textarea",
+      "id": "internship_text",
+      "label": "t:labels.text",
+      "default": "Want to join the Fit CrumBle team as an intern? Fill in our application form and we’ll get back to you.",
+      "visible_if": "{{ section.settings.show_internship }}"
+    },
+    {
+      "type": "text",
+      "id": "internship_label",
+      "label": "t:labels.button_label",
+      "default": "Apply for an internship",
+      "visible_if": "{{ section.settings.show_internship }}"
+    },
+    {
+      "type": "url",
+      "id": "internship_link",
+      "label": "t:labels.internship_link",
+      "info": "t:info.internship_link",
+      "visible_if": "{{ section.settings.show_internship }}"
+    },
+    {
+      "type": "header",
+      "content": "t:general.contact_form"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_form",
+      "label": "t:labels.show_form",
+      "info": "t:info.contact_form",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "form_heading",
+      "label": "t:labels.form_heading",
+      "default": "Send us a message",
+      "visible_if": "{{ section.settings.show_form }}"
+    },
+    {
+      "type": "header",
+      "content": "t:general.layout"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" },
+        { "value": "rose", "label": "t:options.tone.rose" }
+      ],
+      "default": "seashell"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_minis",
+      "label": "t:labels.show_minis",
+      "info": "t:info.show_minis",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "minis_pack_image",
+      "label": "t:labels.minis_pack_image",
+      "info": "t:info.minis_pack_image",
+      "visible_if": "{{ section.settings.show_minis }}"
+    },
+    {
+      "type": "header",
+      "content": "t:general.animation"
+    },
+    {
+      "type": "checkbox",
+      "id": "animate",
+      "label": "t:labels.animate_contact",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:general.contact"
+    }
+  ]
+}
+{% endschema %}

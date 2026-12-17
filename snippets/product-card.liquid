@@ -1,0 +1,306 @@
+{% doc %}
+  Renders a product card: a white card with the product image inset in a seashell
+  "display well" (optional second image on hover), the product name in the brand
+  title font, and a price row with a round icon action. Single-variant products get
+  a "+" Add to cart form that posts to the cart without JavaScript; products with
+  options (e.g. Pack of 6 / Pack of 12) get a "→" link to their page; sold-out
+  products show a "Sold out" tag. Icon buttons carry full text for screen readers.
+
+  @param {product} product - The product to render
+  @param {string} [sizes] - The image `sizes` attribute for the card's column width
+  @param {boolean} [show_secondary] - Swap to the second image on hover (default false)
+  @param {boolean} [show_action] - Show the add-to-cart / choose-options action (default false)
+  @param {string} [image_fit] - 'contain' (default) or 'cover'
+  @param {boolean} [eager] - Load the image eagerly (for cards visible on first paint)
+
+  @example
+  {% render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw', show_secondary: true, show_action: true %}
+{% enddoc %}
+
+{%- liquid
+  assign sizes = sizes | default: '(min-width: 990px) 25vw, 50vw'
+  assign image_fit = image_fit | default: 'contain'
+  assign variant = product.selected_or_first_available_variant
+  assign primary = product.featured_media.preview_image
+  assign secondary = null
+  if show_secondary and product.media.size > 1
+    assign secondary = product.media[1].preview_image
+  endif
+  assign loading = 'lazy'
+  if eager
+    assign loading = 'eager'
+  endif
+
+  assign price_variant = product.variants | sort: 'price' | first
+  assign on_sale = false
+  if price_variant.compare_at_price > price_variant.price
+    assign on_sale = true
+  endif
+-%}
+
+<article class="product-card product-card--{{ image_fit }}{% if secondary %} product-card--has-secondary{% endif %}" data-product-card>
+  <a class="product-card__media" href="{{ product.url }}" tabindex="-1" aria-hidden="true">
+    {%- if primary -%}
+      {{
+        primary
+        | image_url: width: 1200
+        | image_tag:
+          class: 'product-card__image',
+          widths: '240, 360, 480, 600, 800, 1000, 1200',
+          sizes: sizes,
+          loading: loading,
+          alt: ''
+      }}
+      {%- if secondary -%}
+        {{
+          secondary
+          | image_url: width: 1200
+          | image_tag:
+            class: 'product-card__image product-card__image--secondary',
+            widths: '240, 360, 480, 600, 800, 1000, 1200',
+            sizes: sizes,
+            loading: 'lazy',
+            alt: ''
+        }}
+      {%- endif -%}
+    {%- else -%}
+      {{ 'product-1' | placeholder_svg_tag: 'product-card__placeholder' }}
+    {%- endif -%}
+  </a>
+
+  <div class="product-card__info">
+    <h3 class="product-card__title">
+      <a href="{{ product.url }}">{{ product.title | escape }}</a>
+    </h3>
+
+    <div class="product-card__row">
+      <p class="product-card__price">
+        {%- if on_sale -%}
+          <span class="visually-hidden">{{ 'products.regular_price' | t }}</span>
+          <s class="product-card__compare">{{ price_variant.compare_at_price | money }}</s>
+          <span class="visually-hidden">{{ 'products.sale_price' | t }}</span>
+        {%- endif %}
+        <span class="product-card__current">
+          {%- if product.price_varies -%}
+            {%- assign from_price = product.price_min | money -%}
+            {{ 'products.from_price' | t: price: from_price }}
+          {%- else -%}
+            {{ product.price | money }}
+          {%- endif -%}
+        </span>
+      </p>
+
+      {%- if show_action -%}
+        {%- if product.available == false -%}
+          <span class="product-card__soldout">{{ 'products.sold_out' | t }}</span>
+        {%- elsif product.has_only_default_variant -%}
+          {%- form 'product', product, class: 'product-card__form' -%}
+            <input type="hidden" name="id" value="{{ variant.id }}">
+            <input type="hidden" name="quantity" value="1">
+            <button class="product-card__action" type="submit">
+              <span class="visually-hidden">{{ 'products.add_to_cart' | t }}: {{ product.title | escape }}</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"/>
+              </svg>
+            </button>
+          {%- endform -%}
+        {%- else -%}
+          <a class="product-card__action" href="{{ product.url }}">
+            <span class="visually-hidden">{{ 'products.choose_options' | t }}: {{ product.title | escape }}</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+  </div>
+</article>
+
+{% stylesheet %}
+  /*
+   * Product card: white card, image inset in a seashell display well, brand-font
+   * name, price row with a round icon action. No blurred shadows; depth comes from
+   * the card lifting on hover.
+   */
+  .product-card {
+    --card-radius: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    --card-pad: clamp(0.5rem, 0.4rem + 0.4vw, 0.75rem);
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding: var(--card-pad);
+    border-radius: var(--card-radius);
+    background-color: var(--c-white);
+    color: var(--c-text);
+    transition: transform var(--duration-base) var(--ease-out-expo);
+  }
+
+  .product-card__media {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: calc(var(--card-radius) - var(--card-pad));
+    background-color: var(--c-seashell);
+  }
+
+  .product-card__image,
+  .product-card__placeholder {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    transition:
+      opacity var(--duration-base) ease,
+      transform var(--duration-slow) var(--ease-out-expo);
+  }
+
+  .product-card--contain .product-card__image {
+    object-fit: contain;
+    padding: 9%;
+    box-sizing: border-box;
+  }
+
+  .product-card__placeholder {
+    fill: color-mix(in srgb, var(--c-text) 30%, transparent);
+  }
+
+  .product-card__image--secondary {
+    opacity: 0;
+  }
+
+  .product-card__info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-2xs) var(--space-2xs);
+  }
+
+  .product-card__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1rem, 0.85rem + 0.6vw, 1.35rem);
+    line-height: 1.15;
+  }
+
+  .product-card__title a {
+    color: inherit;
+    text-decoration: none;
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 3px;
+    transition: background-size var(--duration-base) var(--ease-out-expo);
+  }
+
+  /* Price on the left, action on the right, pinned to the bottom of the card. */
+  .product-card__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    margin-block-start: auto;
+  }
+
+  .product-card__price {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-size: var(--text-md);
+    line-height: 1.2;
+  }
+
+  .product-card__compare {
+    margin-inline-end: 0.4em;
+    font-size: 0.85em;
+    opacity: 0.6;
+  }
+
+  .product-card__current {
+    font-weight: 700;
+  }
+
+  .product-card__form {
+    display: contents;
+  }
+
+  /* margin-inline-start: auto keeps the action on the right, even if the row wraps. */
+  .product-card__action {
+    flex: none;
+    margin-inline-start: auto;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-text);
+    color: var(--c-white);
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--ease-bounce),
+      background-color var(--duration-fast) ease;
+  }
+
+  .product-card__action:active {
+    transform: scale(0.92);
+  }
+
+  .product-card__soldout {
+    flex: none;
+    margin-inline-start: auto;
+    padding: 0.35em 0.8em;
+    border: 1.5px solid currentcolor;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    opacity: 0.75;
+  }
+
+  @media (hover: hover) {
+    .product-card:hover {
+      transform: translateY(-6px);
+    }
+
+    .product-card:hover .product-card__image {
+      transform: scale(1.05);
+    }
+
+    .product-card--has-secondary:hover .product-card__image--secondary {
+      opacity: 1;
+    }
+
+    .product-card:hover .product-card__title a {
+      background-size: 100% 3px;
+    }
+
+    .product-card__action:hover {
+      transform: rotate(90deg) scale(1.06);
+    }
+
+    a.product-card__action:hover {
+      transform: translateX(3px) scale(1.06);
+    }
+  }
+
+  @media (max-width: 479px) {
+    .product-card__action {
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+    }
+
+    .product-card__price {
+      font-size: var(--text-sm);
+    }
+  }
+{% endstylesheet %}

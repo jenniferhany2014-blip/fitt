@@ -1,0 +1,326 @@
+{% doc %}
+  Shopify contact form. Works without JavaScript: name, email, an optional topic
+  list, phone and message, plus the success and error states Shopify returns after a
+  post (the page reloads at the form's ID, which clears the sticky header). Messages
+  are emailed to the store's contact email (Settings → General); the topic is included
+  in that email. Every field carries data-contact-field so the section can stagger
+  them in. The field layout follows the form's own width (container query), so it fits
+  any card.
+
+  @param {string} form_id - Unique form ID, e.g. 'ContactForm-' | append: section.id
+  @param {string} [topics] - Topics, one per line. Empty hides the topic list.
+  @param {string} [success_text] - Text shown after sending. Falls back to the theme's message.
+
+  @example
+  {% render 'contact-form', form_id: form_id, topics: section.settings.topics, success_text: section.settings.success_text %}
+{% enddoc %}
+
+{%- liquid
+  assign topic_list = topics | strip | newline_to_br | split: '<br />'
+  assign has_topics = false
+  for topic in topic_list
+    assign topic_name = topic | strip
+    if topic_name != blank
+      assign has_topics = true
+      break
+    endif
+  endfor
+
+  assign success_message = success_text
+  if success_message == blank
+    assign success_message = 'contact.form.success' | t
+  endif
+  assign error_id = form_id | append: '-error'
+-%}
+
+{%- form 'contact', id: form_id, class: 'contact-form' -%}
+  {%- if form.posted_successfully? -%}
+    <div class="contact-form__success" role="status" data-contact-field>
+      <span class="contact-form__success-icon" aria-hidden="true">{% render 'contact-icon', name: 'check' %}</span>
+      <p class="contact-form__success-title heading">{{ 'contact.form.success_title' | t }}</p>
+      <p class="contact-form__success-text">{{ success_message | escape }}</p>
+      <a class="contact-form__again" href="{{ request.path }}#{{ form_id }}">{{ 'contact.form.send_another' | t }}</a>
+    </div>
+  {%- else -%}
+    {%- if form.errors -%}
+      <div class="contact-form__error" id="{{ error_id }}" role="alert">
+        {{- form.errors | default_errors -}}
+      </div>
+    {%- endif -%}
+
+    <div class="contact-form__fields">
+      <div class="contact-form__field" data-contact-field>
+        <label class="contact-form__label" for="{{ form_id }}-name">{{ 'contact.form.name' | t }}</label>
+        <input
+          class="contact-form__input"
+          id="{{ form_id }}-name"
+          type="text"
+          name="contact[name]"
+          autocomplete="name"
+          value="{{ form.name }}"
+        >
+      </div>
+
+      <div class="contact-form__field" data-contact-field>
+        <label class="contact-form__label" for="{{ form_id }}-email">
+          {{- 'contact.form.email' | t -}}
+          <span aria-hidden="true">*</span>
+        </label>
+        <input
+          class="contact-form__input"
+          id="{{ form_id }}-email"
+          type="email"
+          name="contact[email]"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          required
+          value="{{ form.email }}"
+          {% if form.errors contains 'email' %}
+            aria-invalid="true"
+            aria-describedby="{{ error_id }}"
+          {% endif %}
+        >
+      </div>
+
+      {%- if has_topics -%}
+        <div class="contact-form__field" data-contact-field>
+          <label class="contact-form__label" for="{{ form_id }}-topic">{{ 'contact.form.topic' | t }}</label>
+          <span class="contact-form__select">
+            <select class="contact-form__input" id="{{ form_id }}-topic" name="contact[{{ 'contact.form.topic' | t }}]">
+              <option value="">{{ 'contact.form.topic_placeholder' | t }}</option>
+              {%- for topic in topic_list -%}
+                {%- assign topic_name = topic | strip -%}
+                {%- if topic_name != blank -%}
+                  <option value="{{ topic_name | escape }}">{{ topic_name | escape }}</option>
+                {%- endif -%}
+              {%- endfor -%}
+            </select>
+          </span>
+        </div>
+      {%- endif -%}
+
+      <div class="contact-form__field{% unless has_topics %} contact-form__field--full{% endunless %}" data-contact-field>
+        <label class="contact-form__label" for="{{ form_id }}-phone">{{ 'contact.form.phone' | t }}</label>
+        <input
+          class="contact-form__input"
+          id="{{ form_id }}-phone"
+          type="tel"
+          name="contact[phone]"
+          autocomplete="tel"
+          value="{{ form.phone }}"
+        >
+      </div>
+
+      <div class="contact-form__field contact-form__field--full" data-contact-field>
+        <label class="contact-form__label" for="{{ form_id }}-message">
+          {{- 'contact.form.message' | t -}}
+          <span aria-hidden="true">*</span>
+        </label>
+        <textarea
+          class="contact-form__input contact-form__textarea"
+          id="{{ form_id }}-message"
+          name="contact[body]"
+          rows="5"
+          required
+          {% if form.errors contains 'body' %}
+            aria-invalid="true"
+            aria-describedby="{{ error_id }}"
+          {% endif %}
+        >
+          {{- form.body -}}
+        </textarea>
+      </div>
+    </div>
+
+    <div class="contact-form__actions" data-contact-field>
+      <button class="button contact-form__submit" type="submit">
+        <span>{{ 'contact.form.send' | t }}</span>
+        {% render 'contact-icon', name: 'arrow' %}
+      </button>
+      <p class="contact-form__note">{{ 'contact.form.required_note' | t }}</p>
+    </div>
+  {%- endif -%}
+{%- endform -%}
+
+{% stylesheet %}
+  /*
+   * Contact form: seashell fields with an Old Rose border on hover and focus, two
+   * columns once the form itself is wide enough, and a pill submit button.
+   */
+  .contact-form {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--space-md);
+    scroll-margin-block-start: calc(var(--header-height) + var(--space-xl));
+  }
+
+  .contact-form__fields {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .contact-form__field {
+    display: grid;
+    gap: var(--space-2xs);
+    min-inline-size: 0;
+  }
+
+  .contact-form__label {
+    font-size: var(--text-sm);
+  }
+
+  .contact-form__input {
+    inline-size: 100%;
+    min-block-size: 3.25rem;
+    padding: 0.8rem 1.1rem;
+    border: 2px solid transparent;
+    border-radius: 1rem;
+    background-color: var(--c-seashell);
+    color: var(--c-text);
+    font: inherit;
+    transition:
+      border-color var(--duration-fast) ease,
+      background-color var(--duration-fast) ease;
+  }
+
+  .contact-form__textarea {
+    min-block-size: 8.5rem;
+    resize: vertical;
+  }
+
+  .contact-form__input:hover {
+    border-color: color-mix(in srgb, var(--c-rose) 55%, transparent);
+  }
+
+  .contact-form__input:focus-visible {
+    border-color: var(--c-rose);
+    background-color: var(--c-white);
+    outline: none;
+  }
+
+  .contact-form__input[aria-invalid='true'] {
+    border-color: var(--c-rose);
+  }
+
+  /* Topic list: native select with an Old Rose chevron. */
+  .contact-form__select {
+    position: relative;
+    display: block;
+  }
+
+  .contact-form__select select {
+    appearance: none;
+    padding-inline-end: 2.75rem;
+    cursor: pointer;
+  }
+
+  .contact-form__select::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 1.2rem;
+    inset-block-start: 50%;
+    inline-size: 0.55rem;
+    block-size: 0.55rem;
+    border-inline-end: 2px solid var(--c-rose);
+    border-block-end: 2px solid var(--c-rose);
+    rotate: 45deg;
+    translate: 0 -70%;
+    pointer-events: none;
+  }
+
+  .contact-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+  }
+
+  .contact-form__submit {
+    gap: var(--space-xs);
+  }
+
+  .contact-form__submit .contact-icon {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    transition: translate var(--duration-base) var(--ease-bounce);
+  }
+
+  @media (hover: hover) {
+    .contact-form__submit:hover .contact-icon {
+      translate: 0.25rem 0;
+    }
+  }
+
+  .contact-form__note {
+    font-size: var(--text-xs);
+  }
+
+  .contact-form__error {
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid var(--c-rose);
+    border-radius: 1rem;
+    background-color: var(--c-seashell);
+  }
+
+  .contact-form__error ul {
+    margin: 0;
+    padding-inline-start: 1.1rem;
+  }
+
+  /* Sent: a check that pops in, a short thank-you and a link to write again. */
+  .contact-form__success {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-xs);
+    padding: var(--space-lg);
+    border: 2px solid var(--c-rose);
+    border-radius: 1.25rem;
+    background-color: var(--c-seashell);
+  }
+
+  .contact-form__success-icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    margin-block-end: var(--space-2xs);
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+    color: var(--c-white);
+    animation: contact-form-pop var(--duration-slow) var(--ease-bounce) both;
+  }
+
+  .contact-form__success-icon .contact-icon {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  @keyframes contact-form-pop {
+    from {
+      scale: 0.3;
+      rotate: -90deg;
+    }
+  }
+
+  .contact-form__success-title {
+    font-size: var(--text-xl);
+  }
+
+  .contact-form__again {
+    margin-block-start: var(--space-2xs);
+    text-decoration-color: var(--c-rose);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  @container (min-width: 30rem) {
+    .contact-form__fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .contact-form__field--full {
+      grid-column: 1 / -1;
+    }
+  }
+{% endstylesheet %}

@@ -1,0 +1,94 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "how-to-pay",
+      "blocks": {
+        "step_order": {
+          "type": "step",
+          "settings": {
+            "title": "Place your order",
+            "text": "Add your cookies, check out and choose your delivery area. Minimum order 300 LE."
+          }
+        },
+        "step_deliver": {
+          "type": "step",
+          "settings": {
+            "title": "We deliver",
+            "text": "Our courier brings your order to your door."
+          }
+        },
+        "step_pay": {
+          "type": "step",
+          "settings": {
+            "title": "Pay with InstaPay",
+            "text": "Scan the code or tap the button, send the order total, and the courier confirms it. Enjoy your cookies!"
+          }
+        },
+        "area_new_cairo": {
+          "type": "area",
+          "settings": {
+            "name": "New Cairo",
+            "fee": ""
+          }
+        },
+        "area_nasr_city": {
+          "type": "area",
+          "settings": {
+            "name": "Nasr City",
+            "fee": ""
+          }
+        },
+        "area_heliopolis": {
+          "type": "area",
+          "settings": {
+            "name": "Heliopolis",
+            "fee": ""
+          }
+        },
+        "area_sheikh_zayed": {
+          "type": "area",
+          "settings": {
+            "name": "Sheikh Zayed",
+            "fee": ""
+          }
+        }
+      },
+      "block_order": [
+        "step_order",
+        "step_deliver",
+        "step_pay",
+        "area_new_cairo",
+        "area_nasr_city",
+        "area_heliopolis",
+        "area_sheikh_zayed"
+      ],
+      "disabled": true,
+      "settings": {
+        "eyebrow": "How to pay",
+        "heading": "Pay with <em>InstaPay</em> on delivery",
+        "text": "<p>No online payment needed. Order now and pay with InstaPay when your cookies arrive. The courier confirms your transfer before handing over your order.</p>",
+        "scan_label": "Scan to pay with InstaPay",
+        "instapay_address": "",
+        "button_label": "Pay with InstaPay",
+        "button_link": "https://ipn.eg/S/farahzidan10/instapay/6oRsxN",
+        "hint": "On your phone? Tap the button. It opens InstaPay.",
+        "steps_heading": "How it works",
+        "areas_heading": "Where we deliver",
+        "minimum_note": "Minimum order 300 LE (delivery not included)",
+        "tone": "seashell"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

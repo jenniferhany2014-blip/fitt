@@ -1,0 +1,322 @@
+{% comment %}
+  Section contract.
+  404 page (templates/404.json): shown when a link is broken or mistyped. A big
+  "4 cookie 4", where the cookie rolls in from the right to become the zero, wobbles,
+  and drops a few crumbs that bounce on the floor; then the heading (h1, italic words
+  get an Old Rose underline), a short text and two buttons (home and all products by
+  default). CSS-only motion; with reduced motion everything simply sits in place.
+  Everything is editable; the cookie falls back to assets/cookie-small.webp.
+  @example
+  <!-- templates/404.json → "main": { "type": "404" } -->
+{% endcomment %}
+
+{%- liquid
+  assign primary_link = section.settings.primary_link | default: routes.root_url
+  assign secondary_link = section.settings.secondary_link | default: routes.all_products_collection_url
+-%}
+
+<div class="not-found full-width tone-{{ section.settings.tone }}">
+  <div class="not-found__inner">
+    <div class="not-found__code" aria-hidden="true">
+      <span class="not-found__digit">4</span>
+      <span class="not-found__cookie">
+        <span class="not-found__cookie-spin">
+          {%- if section.settings.cookie_image -%}
+            {{
+              section.settings.cookie_image
+              | image_url: width: 600
+              | image_tag:
+                class: 'not-found__cookie-image',
+                widths: '240, 360, 480, 600',
+                sizes: '(min-width: 990px) 15rem, 30vw',
+                loading: 'eager',
+                alt: ''
+            }}
+          {%- else -%}
+            <img
+              class="not-found__cookie-image"
+              src="{{ 'cookie-small.webp' | asset_url }}"
+              width="360"
+              height="360"
+              loading="eager"
+              alt=""
+            >
+          {%- endif -%}
+        </span>
+        <span class="not-found__crumb" style="--dx: -0.42em; --delay: 1.25s;">
+          <img src="{{ 'minis-piece-19.webp' | asset_url }}" width="47" height="49" alt="">
+        </span>
+        <span class="not-found__crumb" style="--dx: 0.1em; --delay: 1.4s;">
+          <img src="{{ 'minis-piece-24.webp' | asset_url }}" width="37" height="37" alt="">
+        </span>
+        <span class="not-found__crumb" style="--dx: 0.36em; --delay: 1.32s;">
+          <img src="{{ 'minis-piece-20.webp' | asset_url }}" width="42" height="43" alt="">
+        </span>
+      </span>
+      <span class="not-found__digit">4</span>
+    </div>
+
+    {%- if section.settings.eyebrow != blank -%}
+      <p class="not-found__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+    {%- endif -%}
+    <h1 class="not-found__heading heading">
+      {%- if section.settings.heading != blank -%}
+        {{ section.settings.heading }}
+      {%- else -%}
+        {{ '404.not_found' | t }}
+      {%- endif -%}
+    </h1>
+    {%- if section.settings.text != blank -%}
+      <div class="not-found__text rte">{{ section.settings.text }}</div>
+    {%- endif -%}
+
+    {%- if section.settings.primary_label != blank or section.settings.secondary_label != blank -%}
+      <div class="not-found__actions">
+        {%- if section.settings.primary_label != blank -%}
+          <a class="button" href="{{ primary_link }}">{{ section.settings.primary_label | escape }}</a>
+        {%- endif -%}
+        {%- if section.settings.secondary_label != blank -%}
+          <a class="button button--secondary" href="{{ secondary_link }}">
+            {{- section.settings.secondary_label | escape -}}
+          </a>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  /*
+   * 404: the "4 cookie 4" sits on an invisible floor (the cookie's bottom); crumbs
+   * fall from the cookie and bounce there. All motion is CSS, and the global
+   * reduced-motion rule jumps every animation to its end state.
+   */
+  .not-found {
+    overflow: clip;
+    padding-block: var(--space-2xl) var(--space-section);
+  }
+
+  .not-found__inner {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
+    max-inline-size: 44rem;
+    margin-inline: auto;
+    padding-inline: var(--page-margin);
+    text-align: center;
+  }
+
+  .not-found__code {
+    display: flex;
+    align-items: center;
+    gap: 0.04em;
+    margin-block-end: var(--space-md);
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(6.5rem, 4rem + 14vw, 13rem);
+    line-height: 1;
+  }
+
+  .not-found__digit {
+    animation: not-found-drop var(--duration-slow) var(--ease-bounce) both;
+  }
+
+  .not-found__digit:last-child {
+    animation-delay: 0.12s;
+  }
+
+  @keyframes not-found-drop {
+    from {
+      opacity: 0;
+      translate: 0 -0.4em;
+    }
+  }
+
+  /* The cookie rolls in from the right, then wobbles on its own inner layer. */
+  .not-found__cookie {
+    position: relative;
+    display: block;
+    inline-size: 0.82em;
+    aspect-ratio: 1;
+    animation: not-found-roll 1.3s var(--ease-out-expo) 0.2s both;
+  }
+
+  @keyframes not-found-roll {
+    from {
+      translate: 60vw 0;
+      rotate: 540deg;
+    }
+  }
+
+  .not-found__cookie-spin {
+    display: block;
+    animation: not-found-wobble 3.2s ease-in-out 1.6s infinite alternate;
+  }
+
+  @keyframes not-found-wobble {
+    from {
+      rotate: -7deg;
+    }
+    to {
+      rotate: 7deg;
+    }
+  }
+
+  .not-found__cookie-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  /* Crumbs fall out of the cookie, bounce once on the floor and settle. */
+  .not-found__crumb {
+    position: absolute;
+    inset-block-end: -0.05em;
+    inset-inline-start: 50%;
+    inline-size: 0.11em;
+    margin-inline-start: -0.055em;
+    animation: not-found-crumb 1s ease-in var(--delay, 1.3s) both;
+  }
+
+  .not-found__crumb img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  @keyframes not-found-crumb {
+    0% {
+      opacity: 0;
+      translate: 0 -2em;
+      rotate: 0deg;
+    }
+    10% {
+      opacity: 1;
+    }
+    60% {
+      translate: var(--dx) 0;
+      rotate: 200deg;
+    }
+    78% {
+      translate: calc(var(--dx) * 1.12) -0.18em;
+    }
+    100% {
+      translate: calc(var(--dx) * 1.2) 0;
+      rotate: 260deg;
+    }
+  }
+
+  .not-found__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .not-found__eyebrow::before,
+  .not-found__eyebrow::after {
+    content: '';
+    inline-size: 1.5rem;
+    block-size: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--c-rose);
+  }
+
+  .not-found__heading {
+    font-size: clamp(2.4rem, 1.5rem + 3.6vw, 4.25rem);
+    line-height: 1;
+  }
+
+  .not-found__heading em {
+    font-style: normal;
+    background-image: linear-gradient(var(--c-rose), var(--c-rose));
+    background-repeat: no-repeat;
+    background-position: 0 92%;
+    background-size: 100% 0.12em;
+  }
+
+  .not-found__text {
+    max-inline-size: 32rem;
+    font-size: var(--text-lg);
+  }
+
+  .not-found__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-sm);
+    margin-block-start: var(--space-md);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:general.404",
+  "class": "not-found-section",
+  "enabled_on": {
+    "templates": ["404"]
+  },
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "cookie_image",
+      "label": "t:labels.cookie_image",
+      "info": "t:info.not_found_cookie"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "t:labels.eyebrow",
+      "default": "Page not found"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "t:labels.heading",
+      "default": "Oops, this page <em>crumbled</em>"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:labels.text",
+      "default": "<p>The page you’re looking for doesn’t exist or has moved. Let’s get you back to the cookies.</p>"
+    },
+    {
+      "type": "text",
+      "id": "primary_label",
+      "label": "t:labels.primary_label",
+      "info": "t:info.not_found_links",
+      "default": "Back to home"
+    },
+    {
+      "type": "url",
+      "id": "primary_link",
+      "label": "t:labels.primary_link"
+    },
+    {
+      "type": "text",
+      "id": "secondary_label",
+      "label": "t:labels.secondary_label",
+      "default": "Shop cookies"
+    },
+    {
+      "type": "url",
+      "id": "secondary_link",
+      "label": "t:labels.secondary_link"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:labels.tone",
+      "options": [
+        { "value": "white", "label": "t:options.tone.white" },
+        { "value": "seashell", "label": "t:options.tone.seashell" },
+        { "value": "offwhite", "label": "t:options.tone.offwhite" }
+      ],
+      "default": "seashell"
+    }
+  ]
+}
+{% endschema %}
