@@ -1,0 +1,8 @@
+{%- liquid
+  assign raw_title = title | default: ''
+  assign normalized = raw_title | downcase | strip
+  if normalized == 'build your box'
+    assign raw_title = 'Build Your Bundle'
+  endif
+-%}
+{{- raw_title | escape -}}

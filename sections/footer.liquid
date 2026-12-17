@@ -100,7 +100,7 @@
                     aria-current="page"
                   {% endif %}
                 >
-                  {{- link.title | escape -}}
+                  {%- render 'menu-label', title: link.title -%}
                 </a>
               </li>
             {%- endfor -%}
