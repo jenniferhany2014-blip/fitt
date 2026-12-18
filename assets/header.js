@@ -25,10 +25,18 @@
     // `.is-compact` (only on `.header--compactable`) hides the links and shows the
     // round menu button. Two thresholds stop it flickering around one scroll point.
     const compactable = header.classList.contains('header--compactable');
+    const isOverlay = header.classList.contains('header--overlay');
     const COMPACT_AT = 160;
     const EXPAND_AT = 80;
+    const updateHeaderTop = () => {
+      if (!isOverlay) return;
+      const marquee = document.querySelector('.hero__marquee');
+      const marqueeBottom = marquee ? Math.max(0, Math.round(marquee.getBoundingClientRect().bottom)) : 0;
+      header.style.setProperty('--header-top', `${marqueeBottom}px`);
+    };
     const updateScrolled = () => {
       const y = window.scrollY;
+      updateHeaderTop();
       header.classList.toggle('is-scrolled', y > 8);
       if (!compactable) return;
       const compact = header.classList.contains('is-compact');
@@ -41,6 +49,7 @@
     };
     updateScrolled();
     window.addEventListener('scroll', updateScrolled, { passive: true, signal });
+    if (isOverlay) window.addEventListener('resize', updateHeaderTop, { passive: true, signal });
 
     // Desktop dropdowns --------------------------------------------------------
     for (const dropdown of dropdowns) {

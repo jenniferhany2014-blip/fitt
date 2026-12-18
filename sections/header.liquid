@@ -235,6 +235,7 @@
   }
 
   .header--overlay {
+    top: var(--header-top, 0px);
     transition: background-color var(--duration-base) ease;
   }
 
@@ -634,7 +635,7 @@
 
   .header.is-compact .header__menu-toggle {
     position: fixed;
-    inset-block-start: calc(var(--header-height) + var(--space-md));
+    inset-block-start: calc(var(--header-height) + var(--header-top, 0px) + var(--space-md));
     inset-inline-end: max(var(--space-md), env(safe-area-inset-right));
     z-index: 3;
     isolation: isolate;

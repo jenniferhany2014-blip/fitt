@@ -190,44 +190,56 @@
           },
         });
 
-        // Each cookie starts centred on its corner (a quarter visible): the left one
-        // spins -360° → 0°, the right one +360° → 0°, so they roll smoothly into place.
+        // Roll cookies cleanly into place without crossing over the copy or opened box:
+        // - Desktop/landscape: cookie 2 rolls from bottom-center-right, cookie 1 rolls in from right edge.
+        // - Mobile/portrait: cookie 2 rolls in from top-left edge, cookie 1 from top-right edge.
         for (const item of cookies) {
           const fromRight = item.dataset.fromCorner === 'right';
           timeline.fromTo(
             item,
             {
-              x: () =>
-                fromRight
-                  ? hero.offsetWidth - (item.offsetLeft + item.offsetWidth / 2)
-                  : -(item.offsetLeft + item.offsetWidth / 2),
-              y: () => hero.offsetHeight - (item.offsetTop + item.offsetHeight / 2),
-              rotation: fromRight ? 360 : -360,
+              x: () => {
+                if (isDesktopLayout) {
+                  return fromRight
+                    ? hero.offsetWidth * 0.56 - (item.offsetLeft + item.offsetWidth / 2)
+                    : hero.offsetWidth - item.offsetLeft - item.offsetWidth * 0.25;
+                }
+                return fromRight
+                  ? -(item.offsetLeft + item.offsetWidth * 0.75)
+                  : hero.offsetWidth - item.offsetLeft - item.offsetWidth * 0.25;
+              },
+              y: () => {
+                if (isDesktopLayout && fromRight) {
+                  return hero.offsetHeight - (item.offsetTop + item.offsetHeight / 2);
+                }
+                return 0;
+              },
+              rotation: fromRight ? -360 : 360,
             },
-            { x: 0, y: 0, rotation: 0, duration: 1, ease: 'power1.out' },
+            { x: 0, y: 0, rotation: 0, duration: 0.9, ease: 'power1.out' },
             0
           );
         }
 
         // Keep the cravings heading + opened box visible after scrolling by gliding and
-        // scaling it into the open space without overlapping cookies, text, or buttons.
+        // scaling it into the open space without overlapping cookies, text, buttons, or the floating menu toggle.
         const cravings = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__cravings'));
         if (cravings) {
           positionCravings(hero, cravings, cookies, timeline, isDesktopLayout);
           cravings.classList.add('is-animated');
         }
 
-        // Reveal the kinetic text once the showcase has started gliding out of center.
-        if (textEls.length) addKineticText(hero, cookie, timeline, textEls, cravings ? 0.24 : 0.06);
+        // Reveal the kinetic text once the showcase has moved clear of the left/center area.
+        if (textEls.length) addKineticText(hero, cookie, timeline, textEls, cravings ? 0.3 : 0.06);
 
-        // Reveal buttons smoothly once the center stage has cleared the text area.
+        // Reveal buttons smoothly once the showcase has cleared the text area.
         const buttons = kinetic ? /** @type {HTMLElement[]} */ ([...hero.querySelectorAll('.hero__content .button')]) : [];
         if (buttons.length) {
           gsap.set(buttons, { autoAlpha: 0, y: 14 });
           timeline.to(
             buttons,
             { autoAlpha: 1, y: 0, duration: 0.22, ease: 'power2.out', stagger: 0.06 },
-            cravings ? 0.34 : 0.05
+            cravings ? 0.42 : 0.05
           );
           hero.classList.add('is-kinetic-ready');
         }
@@ -313,9 +325,10 @@
           : hero.offsetHeight - space;
 
         targetLeft = contentRight + space * 2;
-        targetRight = hero.offsetWidth - Math.max(16, contentLeft);
+        // Reserve room on the right so the floating compact menu button never overlaps.
+        targetRight = hero.offsetWidth - Math.max(84, contentLeft);
         targetTop = safeTop;
-        targetBottom = Math.max(targetTop + 120, cookiesTop - space);
+        targetBottom = Math.max(targetTop + 100, cookiesTop - space);
       } else {
         const cookiesBottom = cookies.length
           ? Math.max(...cookies.map((c) => c.offsetTop + c.offsetHeight))
@@ -324,17 +337,18 @@
         targetLeft = 16;
         targetRight = hero.offsetWidth - 16;
         targetTop = Math.max(safeTop, cookiesBottom + space);
-        targetBottom = Math.max(targetTop + 80, inner.offsetTop + content.offsetTop - space);
+        // Never push below the text/buttons block on shorter viewports.
+        targetBottom = Math.max(targetTop, inner.offsetTop + content.offsetTop - space);
       }
 
       const targetW = Math.max(120, targetRight - targetLeft);
-      const targetH = Math.max(80, targetBottom - targetTop);
+      const targetH = Math.max(60, targetBottom - targetTop);
       const targetCenterX = targetLeft + targetW / 2;
       const targetCenterY = targetTop + targetH / 2;
 
-      const scale = Math.max(0.32, Math.min(1, targetW / groupWidth, targetH / groupHeight));
-      const x = targetCenterX - groupCenterX * scale;
-      const y = targetCenterY - groupCenterY * scale;
+      const scale = Math.max(0.25, Math.min(1, targetW / groupWidth, targetH / groupHeight));
+      const x = targetCenterX - cravings.offsetLeft - groupCenterX * scale;
+      const y = targetCenterY - cravings.offsetTop - groupCenterY * scale;
       return { x, y, scale };
     };
 
@@ -345,7 +359,7 @@
         x: () => measure().x,
         y: () => measure().y,
         scale: () => measure().scale,
-        duration: 0.75,
+        duration: 0.55,
         ease: 'power2.out',
       },
       0

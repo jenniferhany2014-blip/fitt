@@ -279,25 +279,25 @@
     }
 
     .hero--has-cravings.hero--cookie-pair .hero__cookie {
-      --cookie-size: min(calc(var(--cookie-n, 44) * 0.40vw), 26vh, 15.5rem);
-      --cookie-size: min(calc(var(--cookie-n, 44) * 0.40vw), 26svh, 15.5rem);
-    }
-
-    .hero--has-cravings .hero__cookie--right {
-      inset-block-start: auto;
-      inset-block-end: var(--space-xl);
-    }
-  }
-
-  @media (min-width: 750px) and (max-width: 1099px) and (orientation: landscape) {
-    .hero--has-cravings.hero--cookie-pair .hero__cookie {
-      --cookie-size: min(calc(var(--cookie-n, 44) * 0.40vw), 25vh, 13rem);
-      --cookie-size: min(calc(var(--cookie-n, 44) * 0.40vw), 25svh, 13rem);
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.36vw), 24vh, 14rem);
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.36vw), 24svh, 14rem);
     }
 
     .hero--has-cravings .hero__cookie--right {
       inset-block-start: auto;
       inset-block-end: var(--space-lg);
+    }
+  }
+
+  @media (min-width: 750px) and (max-width: 1099px) and (orientation: landscape) {
+    .hero--has-cravings.hero--cookie-pair .hero__cookie {
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.36vw), 23vh, 12rem);
+      --cookie-size: min(calc(var(--cookie-n, 44) * 0.36vw), 23svh, 12rem);
+    }
+
+    .hero--has-cravings .hero__cookie--right {
+      inset-block-start: auto;
+      inset-block-end: var(--space-md);
     }
   }
 
@@ -319,14 +319,16 @@
 
   .hero__cravings {
     position: absolute;
-    inset: 0;
+    inset-block-start: calc(var(--header-height) + var(--fc-marquee-h));
+    inset-block-end: 0;
+    inset-inline: 0;
     z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: clamp(0.75rem, 2vh, 1.5rem);
-    padding: calc(var(--header-height) + var(--fc-marquee-h) + 0.75rem) var(--page-margin) 1.5rem;
+    gap: clamp(0.65rem, 1.8vh, 1.25rem);
+    padding: 0.75rem var(--page-margin) 1.25rem;
     text-align: center;
     pointer-events: none;
   }
@@ -337,7 +339,7 @@
     color: var(--c-logo);
     font-family: var(--font-heading--family);
     font-weight: var(--font-heading--weight);
-    font-size: clamp(2rem, 5.5vw, 5rem);
+    font-size: clamp(1.65rem, min(4.2vw, 5.5svh), 3.75rem);
     line-height: 1.05;
     text-align: center;
     text-wrap: balance;
@@ -354,15 +356,15 @@
     inset-inline-start: calc(100% + 1rem);
     inset-block-start: 50%;
     translate: 0 -50%;
-    width: clamp(4rem, 10vw, 9rem);
+    width: clamp(3.5rem, 8vw, 7.5rem);
     height: auto;
     animation: hero-rise 1.1s var(--ease-out-expo) 0.1s both;
   }
 
   .hero__opened-box {
     display: block;
-    width: min(70vw, 52rem);
-    max-height: 60vh;
+    width: min(64vw, 44rem);
+    max-height: min(44svh, 24rem);
     object-fit: contain;
     object-position: center;
     margin-inline: auto;
@@ -374,12 +376,12 @@
 
   @media (min-width: 750px) and (max-width: 1199px) {
     .hero__cravings {
-      gap: 1rem;
+      gap: 0.75rem;
     }
 
     .hero__opened-box {
-      width: min(75vw, 48rem);
-      max-height: 54vh;
+      width: min(68vw, 38rem);
+      max-height: min(38svh, 20rem);
     }
   }
 
@@ -387,22 +389,22 @@
 
   @media (max-width: 749px) {
     .hero__cravings {
-      gap: 0.75rem;
-      padding: calc(var(--header-height) + var(--fc-marquee-h) + 0.75rem) 1rem 1.25rem;
+      gap: 0.65rem;
+      padding: 0.5rem 1rem 1rem;
     }
 
     .hero__cravings-title {
-      font-size: clamp(1.9rem, 8vw, 3rem);
+      font-size: clamp(1.6rem, 7.5vw, 2.6rem);
     }
 
     .hero__piping-bag {
-      width: 3.5rem;
+      width: 3rem;
       inset-inline-start: calc(100% + 0.25rem);
     }
 
     .hero__opened-box {
-      width: min(92vw, 34rem);
-      max-height: 36vh;
+      width: min(86vw, 28rem);
+      max-height: min(32svh, 16rem);
     }
   }
 
@@ -453,13 +455,9 @@
     letter-spacing: 0.02em;
   }
 
-  /* Push the header and hero content below the bar */
-  html:has(.hero--has-marquee) .header--overlay {
-    top: 3rem;
-  }
-
-  .hero--has-marquee .hero__cravings {
-    padding-top: calc(var(--header-height) + 1rem + var(--fc-marquee-h));
+  /* Push the overlay header below the announcement bar while at the top of the page */
+  html:has(.hero--has-marquee) .header--overlay:not(.is-scrolled) {
+    --header-top: 3rem;
   }
 
   @keyframes hero-marquee {
