@@ -13,7 +13,7 @@
   assign cookie_size = section.settings.cookie_size
   assign opened_box_image = section.settings.opened_box_image
   assign piping_bag = section.settings.piping_bag_image
-  assign marquee_text = section.settings.marquee_text | default: '10% Off Limited Time .'
+  assign marquee_text = section.settings.marquee_text | default: '20% Off Limited Time .'
 -%}
 
 <div
@@ -1006,7 +1006,7 @@
       "type": "text",
       "id": "marquee_text",
       "label": "Bar text",
-      "default": "10% Off Limited Time .",
+      "default": "20% Off Limited Time .",
       "visible_if": "{{ section.settings.show_marquee }}"
     },
     {
