@@ -278,11 +278,6 @@
       --cookie-size: min(calc(var(--cookie-n, 44) * 0.88vmin), 22rem);
     }
 
-    .hero--has-cravings.hero--cookie-pair .hero__cookie {
-      --cookie-size: min(calc(var(--cookie-n, 44) * 0.36vw), 24vh, 14rem);
-      --cookie-size: min(calc(var(--cookie-n, 44) * 0.36vw), 24svh, 14rem);
-    }
-
     .hero--has-cravings .hero__cookie--right {
       inset-block-start: auto;
       inset-block-end: var(--space-lg);
@@ -290,11 +285,6 @@
   }
 
   @media (min-width: 750px) and (max-width: 1099px) and (orientation: landscape) {
-    .hero--has-cravings.hero--cookie-pair .hero__cookie {
-      --cookie-size: min(calc(var(--cookie-n, 44) * 0.36vw), 23vh, 12rem);
-      --cookie-size: min(calc(var(--cookie-n, 44) * 0.36vw), 23svh, 12rem);
-    }
-
     .hero--has-cravings .hero__cookie--right {
       inset-block-start: auto;
       inset-block-end: var(--space-md);
@@ -495,13 +485,6 @@
   }
 
   @media (max-width: 1099px) and (orientation: portrait) {
-    .hero .hero__cookie,
-    .hero--cookie-pair .hero__cookie {
-      --cookie-size: min(18vw, 17vh, 10rem);
-      --cookie-size: min(18vw, 17svh, 10rem);
-      --cookie-gap: 0.75rem;
-    }
-
     .hero--align-cookies .hero__cookie--1 {
       inset-inline-end: calc(50% - var(--cookie-size) / 2);
     }
@@ -735,14 +718,7 @@
      and hero.js positions the heading + box cleanly in the gap between them */
 
   @media (max-width: 749px) {
-    /* Smaller cookies, parked centered below the announcement bar and header */
-    .hero .hero__cookie,
-    .hero--cookie-pair .hero__cookie {
-      --cookie-size: min(23vw, 15vh);
-      --cookie-size: min(23vw, 15svh);
-      --cookie-gap: 0.6rem;
-    }
-
+    /* Cookies parked centered below the announcement bar and header */
     .hero--align-cookies .hero__cookie--1 {
       inset-inline-end: calc(50% - var(--cookie-size) / 2);
     }
