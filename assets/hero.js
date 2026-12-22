@@ -190,33 +190,22 @@
           },
         });
 
-        // Roll cookies cleanly into place without crossing over the copy or opened box:
-        // - Desktop/landscape: cookie 2 rolls from bottom-center-right, cookie 1 rolls in from right edge.
-        // - Mobile/portrait: cookie 2 rolls in from top-left edge, cookie 1 from top-right edge.
+        // Each cookie starts centred on its corner (a quarter visible): the left one
+        // spins -360° → 0°, the right one +360° → 0°, so they roll toward each other
+        // and cross paths into their final side-by-side spots.
         for (const item of cookies) {
           const fromRight = item.dataset.fromCorner === 'right';
           timeline.fromTo(
             item,
             {
-              x: () => {
-                if (isDesktopLayout) {
-                  return fromRight
-                    ? hero.offsetWidth * 0.56 - (item.offsetLeft + item.offsetWidth / 2)
-                    : hero.offsetWidth - item.offsetLeft - item.offsetWidth * 0.25;
-                }
-                return fromRight
-                  ? -(item.offsetLeft + item.offsetWidth * 0.75)
-                  : hero.offsetWidth - item.offsetLeft - item.offsetWidth * 0.25;
-              },
-              y: () => {
-                if (isDesktopLayout && fromRight) {
-                  return hero.offsetHeight - (item.offsetTop + item.offsetHeight / 2);
-                }
-                return 0;
-              },
-              rotation: fromRight ? -360 : 360,
+              x: () =>
+                fromRight
+                  ? hero.offsetWidth - (item.offsetLeft + item.offsetWidth / 2)
+                  : -(item.offsetLeft + item.offsetWidth / 2),
+              y: () => hero.offsetHeight - (item.offsetTop + item.offsetHeight / 2),
+              rotation: fromRight ? 360 : -360,
             },
-            { x: 0, y: 0, rotation: 0, duration: 0.9, ease: 'power1.out' },
+            { x: 0, y: 0, rotation: 0, duration: 1 },
             0
           );
         }
