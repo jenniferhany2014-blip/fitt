@@ -158,17 +158,15 @@
     const kinetic = hero.hasAttribute('data-kinetic-text');
     const media = gsap.matchMedia();
 
-    // Rebuilt when crossing the layout breakpoint, so word and box positions stay accurate.
+    // Rebuilt when crossing the layout breakpoint, so word positions stay accurate.
     media.add(
       {
         motionOk: '(prefers-reduced-motion: no-preference)',
         wide: '(min-width: 1100px)',
-        landscapeMid: '(min-width: 750px) and (max-width: 1099px) and (orientation: landscape)',
       },
       (context) => {
         if (!context.conditions?.motionOk) return undefined;
 
-        const isDesktopLayout = Boolean(context.conditions.wide || context.conditions.landscapeMid);
         const abort = new AbortController();
         const textEls = kinetic
           ? /** @type {HTMLElement[]} */ ([...hero.querySelectorAll('.hero__content .heading, .hero__content .text')])
@@ -210,26 +208,27 @@
           );
         }
 
-        // Keep the cravings heading + opened box visible after scrolling by gliding and
-        // scaling it into the open space without overlapping cookies, text, buttons, or the floating menu toggle.
+        // Cravings heading, piping bag and opened box lift and fade away during the first part of the roll
+        // (matching the zip theme's brand-stage exit). Scrolling back up smoothly brings them back.
         const cravings = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__cravings'));
         if (cravings) {
-          positionCravings(hero, cravings, cookies, timeline, isDesktopLayout);
+          timeline.to(
+            cravings,
+            { autoAlpha: 0, yPercent: -18, scale: 0.92, filter: 'blur(6px)', duration: 0.3, ease: 'power1.in' },
+            0
+          );
           cravings.classList.add('is-animated');
+          hero.classList.add('is-stage-ready');
         }
 
-        // Reveal the kinetic text once the showcase has moved clear of the left/center area.
-        if (textEls.length) addKineticText(hero, cookie, timeline, textEls, cravings ? 0.3 : 0.06);
+        // Reveal the kinetic text once the cravings showcase has mostly faded away.
+        if (textEls.length) addKineticText(hero, cookie, timeline, textEls, cravings ? 0.28 : 0.06);
 
-        // Reveal buttons smoothly once the showcase has cleared the text area.
+        // Buttons switch on cleanly right as the cravings showcase clears.
         const buttons = kinetic ? /** @type {HTMLElement[]} */ ([...hero.querySelectorAll('.hero__content .button')]) : [];
         if (buttons.length) {
-          gsap.set(buttons, { autoAlpha: 0, y: 14 });
-          timeline.to(
-            buttons,
-            { autoAlpha: 1, y: 0, duration: 0.22, ease: 'power2.out', stagger: 0.06 },
-            cravings ? 0.42 : 0.05
-          );
+          gsap.set(buttons, { autoAlpha: 0 });
+          timeline.set(buttons, { autoAlpha: 1 }, cravings ? 0.3 : 0.05);
           hero.classList.add('is-kinetic-ready');
         }
 
@@ -247,7 +246,7 @@
           for (const item of cookies) item.classList.remove('is-animated');
           hero.classList.remove('is-kinetic-ready', 'is-stage-ready');
           gsap.set([cravings, ...cookies, ...buttons].filter(Boolean), {
-            clearProps: 'transform,opacity,visibility',
+            clearProps: 'transform,opacity,visibility,filter',
           });
           for (const [el, html] of originals) el.innerHTML = html;
         };
@@ -255,104 +254,6 @@
     );
 
     return () => media.revert();
-  }
-
-  /**
-   * Moves and scales the cravings heading + opened box from center into a non-overlapping
-   * region (upper-right above the cookies on desktop/landscape; centered between top
-   * cookies and bottom text/buttons on mobile/portrait). Uses offset* measurements so it
-   * recalculates cleanly on every ScrollTrigger refresh.
-   * @param {HTMLElement} hero
-   * @param {HTMLElement} cravings
-   * @param {HTMLElement[]} cookies
-   * @param {any} timeline
-   * @param {boolean} isDesktopLayout
-   */
-  function positionCravings(hero, cravings, cookies, timeline, isDesktopLayout) {
-    const head = /** @type {HTMLElement | null} */ (cravings.querySelector('.hero__cravings-head'));
-    const bag = /** @type {HTMLElement | null} */ (cravings.querySelector('.hero__piping-bag'));
-    const box = /** @type {HTMLElement | null} */ (cravings.querySelector('.hero__opened-box'));
-    const inner = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__inner'));
-    const content = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__content'));
-    if (!head || !inner || !content) return;
-
-    const space = 12; // px of breathing room around the target region
-    const measure = () => {
-      const headerEl = /** @type {HTMLElement | null} */ (document.querySelector('.header'));
-      const marqueeEl = /** @type {HTMLElement | null} */ (hero.querySelector('.hero__marquee'));
-      const safeTop = (marqueeEl?.offsetHeight || 0) + (headerEl?.offsetHeight || 0) + space;
-
-      const groupTop = head.offsetTop;
-      const last = box || head;
-      const groupBottom = last.offsetTop + last.offsetHeight;
-      const groupHeight = Math.max(1, groupBottom - groupTop);
-
-      let groupLeft = head.offsetLeft;
-      let groupRight = head.offsetLeft + head.offsetWidth;
-      if (bag) {
-        groupLeft = Math.min(groupLeft, head.offsetLeft + bag.offsetLeft);
-        groupRight = Math.max(groupRight, head.offsetLeft + bag.offsetLeft + bag.offsetWidth);
-      }
-      if (box) {
-        groupLeft = Math.min(groupLeft, box.offsetLeft);
-        groupRight = Math.max(groupRight, box.offsetLeft + box.offsetWidth);
-      }
-      const groupWidth = Math.max(1, groupRight - groupLeft);
-      const groupCenterX = groupLeft + groupWidth / 2;
-      const groupCenterY = groupTop + groupHeight / 2;
-
-      let targetLeft;
-      let targetRight;
-      let targetTop;
-      let targetBottom;
-
-      if (isDesktopLayout) {
-        const contentLeft = inner.offsetLeft + content.offsetLeft;
-        const contentRight = contentLeft + content.offsetWidth;
-        const cookiesTop = cookies.length
-          ? Math.min(...cookies.map((c) => c.offsetTop))
-          : hero.offsetHeight - space;
-
-        targetLeft = contentRight + space * 2;
-        // Reserve room on the right so the floating compact menu button never overlaps.
-        targetRight = hero.offsetWidth - Math.max(84, contentLeft);
-        targetTop = safeTop;
-        targetBottom = Math.max(targetTop + 100, cookiesTop - space);
-      } else {
-        const cookiesBottom = cookies.length
-          ? Math.max(...cookies.map((c) => c.offsetTop + c.offsetHeight))
-          : safeTop;
-
-        targetLeft = 16;
-        targetRight = hero.offsetWidth - 16;
-        targetTop = Math.max(safeTop, cookiesBottom + space);
-        // Never push below the text/buttons block on shorter viewports.
-        targetBottom = Math.max(targetTop, inner.offsetTop + content.offsetTop - space);
-      }
-
-      const targetW = Math.max(120, targetRight - targetLeft);
-      const targetH = Math.max(60, targetBottom - targetTop);
-      const targetCenterX = targetLeft + targetW / 2;
-      const targetCenterY = targetTop + targetH / 2;
-
-      const scale = Math.max(0.25, Math.min(1, targetW / groupWidth, targetH / groupHeight));
-      const x = targetCenterX - cravings.offsetLeft - groupCenterX * scale;
-      const y = targetCenterY - cravings.offsetTop - groupCenterY * scale;
-      return { x, y, scale };
-    };
-
-    timeline.fromTo(
-      cravings,
-      { x: 0, y: 0, scale: 1, transformOrigin: '0px 0px' },
-      {
-        x: () => measure().x,
-        y: () => measure().y,
-        scale: () => measure().scale,
-        duration: 0.55,
-        ease: 'power2.out',
-      },
-      0
-    );
   }
 
   /**
