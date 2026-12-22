@@ -188,9 +188,14 @@
           },
         });
 
+        // Keep total timeline length at 1.0 so 0.7 → 1.0 acts as a settled hold zone.
+        timeline.to({}, { duration: 1 }, 0);
+
         // Each cookie starts centred on its corner (a quarter visible): the left one
         // spins -360° → 0°, the right one +360° → 0°, so they roll toward each other
-        // and cross paths into their final side-by-side spots.
+        // and cross paths into their final side-by-side spots. Finishes at 0.7 so there
+        // is a clean hold (0.7 → 1.0) where both cookies sit separated alongside the
+        // headline and buttons before the next section scrolls up.
         for (const item of cookies) {
           const fromRight = item.dataset.fromCorner === 'right';
           timeline.fromTo(
@@ -203,7 +208,7 @@
               y: () => hero.offsetHeight - (item.offsetTop + item.offsetHeight / 2),
               rotation: fromRight ? 360 : -360,
             },
-            { x: 0, y: 0, rotation: 0, duration: 1 },
+            { x: 0, y: 0, rotation: 0, duration: 0.7 },
             0
           );
         }
@@ -214,7 +219,7 @@
         if (cravings) {
           timeline.to(
             cravings,
-            { autoAlpha: 0, yPercent: -18, scale: 0.92, filter: 'blur(6px)', duration: 0.3, ease: 'power1.in' },
+            { autoAlpha: 0, yPercent: -18, scale: 0.92, filter: 'blur(6px)', duration: 0.25, ease: 'power1.in' },
             0
           );
           cravings.classList.add('is-animated');
@@ -222,13 +227,18 @@
         }
 
         // Reveal the kinetic text once the cravings showcase has mostly faded away.
-        if (textEls.length) addKineticText(hero, cookie, timeline, textEls, cravings ? 0.28 : 0.06);
+        if (textEls.length) addKineticText(hero, cookie, timeline, textEls, cravings ? 0.22 : 0.06);
 
-        // Buttons switch on cleanly right as the cravings showcase clears.
+        // Reveal both buttons smoothly right as the cravings showcase clears, well before
+        // the next section rises over the hero.
         const buttons = kinetic ? /** @type {HTMLElement[]} */ ([...hero.querySelectorAll('.hero__content .button')]) : [];
         if (buttons.length) {
-          gsap.set(buttons, { autoAlpha: 0 });
-          timeline.set(buttons, { autoAlpha: 1 }, cravings ? 0.3 : 0.05);
+          timeline.fromTo(
+            buttons,
+            { autoAlpha: 0, y: 12 },
+            { autoAlpha: 1, y: 0, duration: 0.16, ease: 'power2.out', stagger: 0.04 },
+            cravings ? 0.34 : 0.05
+          );
           hero.classList.add('is-kinetic-ready');
         }
 
@@ -318,8 +328,8 @@
     });
     if (!words.length) return;
 
-    const last = 0.9;
-    const duration = 0.16;
+    const last = 0.68;
+    const duration = 0.14;
     const step = words.length > 1 ? (last - duration - first) / (words.length - 1) : 0;
 
     words.forEach(({ word, isHeading }, index) => {

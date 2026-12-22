@@ -499,8 +499,9 @@
     }
 
     .hero--align-cookies .hero__inner {
-      align-items: end;
-      padding-block: 0 max(var(--space-xl), env(safe-area-inset-bottom));
+      align-items: start;
+      padding-block: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-sm) + var(--hc) + var(--space-xl))
+        max(var(--space-2xl), env(safe-area-inset-bottom));
     }
 
     .hero--align-cookies .hero__content {
@@ -732,11 +733,13 @@
       inset-inline-end: calc(50% + var(--cookie-gap) / 2);
     }
 
-    /* Tighter text + side-by-side buttons so the opened box has generous room */
+    /* Position headline, subtitle, and both buttons directly under the cookies so they stay
+       clearly visible well above the next section instead of sitting at the bottom edge. */
     .hero.hero--align-cookies .hero__inner {
       z-index: 3;
-      align-items: end;
-      padding-block: 0 max(1.25rem, env(safe-area-inset-bottom));
+      align-items: start;
+      padding-block: calc(var(--header-height) + var(--fc-marquee-h) + var(--space-sm) + var(--hc) + var(--space-xl))
+        max(var(--space-2xl), env(safe-area-inset-bottom));
     }
 
     .hero.hero--align-cookies .hero__content {
